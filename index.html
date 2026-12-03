@@ -180,7 +180,26 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
 .adm-item{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0}
 .adm-item:last-child{border-bottom:0}
 .adm-item .k{display:block;font-size:12px;color:var(--muted)}
-.adm-item.off{opacity:.5}
+.adm-item.off .t1,.adm-item.off .risk{opacity:.5}
+.adm-item>.body{flex:1;min-width:0}
+.grip{flex:none;align-self:center;width:28px;height:32px;display:grid;place-items:center;color:var(--muted);font-size:18px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:6px}
+.grip:hover{background:var(--soft)}
+.adm-topic{display:flex;align-items:center;gap:6px;margin:12px 0 0;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted);user-select:none;-webkit-user-select:none}
+.adm-topic:first-child{margin-top:4px}
+.adm-topic .tt{flex:1}
+.drag-on .adm-item,.drag-on .adm-topic{user-select:none;-webkit-user-select:none}
+.drag-ghost{position:fixed;z-index:70;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 12px;box-shadow:0 12px 30px rgba(0,0,0,.22);opacity:.96;transform:rotate(-1deg)}
+.drag-ghost .adm-item{border-bottom:0}
+.drag-ph{border:2px dashed var(--brand);border-radius:8px;margin:4px 0;background:var(--fail-bg)}
+.drag-hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.adm-item[role=button]{cursor:pointer}
+.mv{flex:none;display:flex;flex-direction:column;gap:3px;align-self:center}
+.adm-topic .mv{flex-direction:row}
+.mv button{width:34px;height:24px;border:1px solid var(--line);background:var(--soft);border-radius:6px;font-size:11px;line-height:1;color:var(--ink);padding:0}
+.mv button:hover{background:var(--card);border-color:var(--ink)}
+.flash{animation:flash .6s ease-out}
+@keyframes flash{from{background:var(--obs-bg)}to{background:transparent}}
+.ver{font-size:11.5px;color:var(--muted);text-align:center;margin:24px 0 8px}
 .adm-item.off .t1{text-decoration:line-through}
 .form .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .form .three{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
@@ -219,6 +238,7 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
+const APP_VERSION = '3 ธ.ค. 69 · จัดลำดับข้อตรวจ';
 /* ================================= */
 
 const RES = [
@@ -372,10 +392,15 @@ function go(view, extra = {}){
   if (view === 'round' || view === 'stage') startPoll(); else stopPoll();
   render(); window.scrollTo(0,0);
 }
-$('#backBtn').onclick = () => {
+$('#backBtn').onclick = async () => {
+  if (orderPending) { clearTimeout(orderT); await flushOrder(); }   // บันทึกลำดับที่ค้างก่อนออก
   if (S.view === 'stage' || S.view === 'report') go('round', {openItem:null});
   else if (S.view === 'round') { refreshRounds(); go('home'); }
-  else if (S.view === 'settings') { go('home'); loadInit().then(() => { if (S.view === 'home') render(); }).catch(() => {}); }
+  else if (S.view === 'settings') {
+    const to = S.settingsFrom === 'stage' && S.round ? 'stage' : 'home';
+    if (to === 'stage') S.stage = S.setStage;
+    go(to); loadInit().then(() => { if (S.view === to) render(); }).catch(() => {});
+  }
 };
 $('#gearBtn').onclick = () => openSettings();
 $('#syncBtn').onclick = () => { if (S.queue.length) flush(); else toast('ทุกอย่างบันทึกลงชีตแล้ว'); };
@@ -387,8 +412,8 @@ function render(){
   $('#gearBtn').classList.toggle('hide', S.view !== 'home');
   updateSync();
   if (S.view === 'login') { title.innerHTML = 'ตรวจสอบภายใน RIS'; app.innerHTML = vLogin(); return; }
-  if (S.view === 'settings') { title.innerHTML = 'ตั้งค่า<small>สิ่งที่ต้องตรวจ ขั้นตอน และสาขา</small>'; app.innerHTML = vSettings(); renderAdmList(); return; }
-  if (S.view === 'home') { title.innerHTML = `ตรวจสอบภายใน RIS<small>${esc(S.cfg.user)}</small>`; app.innerHTML = vHome(); return; }
+  if (S.view === 'settings') { title.innerHTML = 'ตั้งค่า<small>สิ่งที่ต้องตรวจ ขั้นตอน และสาขา</small>'; app.innerHTML = vSettings() + `<div class="ver">เวอร์ชัน ${APP_VERSION}</div>`; renderAdmList(); return; }
+  if (S.view === 'home') { title.innerHTML = `ตรวจสอบภายใน RIS<small>${esc(S.cfg.user)}</small>`; app.innerHTML = vHome() + `<div class="ver">เวอร์ชัน ${APP_VERSION}</div>`; return; }
   const rd = S.round;
   if (S.view === 'round') { title.innerHTML = `สาขา${esc(rd.branch)}<small>รอบตรวจ ${thDate(rd.date)}</small>`; app.innerHTML = vRound(); return; }
   if (S.view === 'stage') { title.innerHTML = `${esc(stageName(S.stage))}<small>สาขา${esc(rd.branch)} ${thDate(rd.date)}</small>`; app.innerHTML = vStage(); renderStageBottom(); return; }
@@ -504,7 +529,8 @@ function vStage(){
   let html = `<div class="row" style="margin-top:12px;justify-content:space-between">
       <span class="who ${who===me?'me':''}">${who ? (who===me?'คุณรับผิดชอบส่วนนี้':'ผู้ตรวจ: '+esc(who)) : 'ยังไม่มีผู้รับผิดชอบ'}</span>
       <span class="row">${!who ? `<button class="btn sm" data-claim="${S.stage}">รับตรวจส่วนนี้</button>` : ''}
-      <button class="btn sm" data-info="${S.stage}">ส่วนนี้ตรวจอะไรบ้าง</button></span></div>
+      <button class="btn sm" data-info="${S.stage}">ส่วนนี้ตรวจอะไรบ้าง</button>
+      <button class="btn sm" data-sortstage="${S.stage}" title="ต้องใช้รหัสตั้งค่า">จัดลำดับ / แก้ข้อ</button></span></div>
     <div class="chips" style="margin-top:8px">${chips}</div>`;
   // จัดข้อที่หัวข้อเดียวกันไว้ด้วยกัน (ข้อที่เพิ่มจากเมนูตั้งค่าอาจอยู่ท้ายชีต)
   const byTopic = new Map(); shown.forEach(i => { if (!byTopic.has(i.topic)) byTopic.set(i.topic, []); byTopic.get(i.topic).push(i); });
@@ -637,7 +663,8 @@ const admScore = (lik, sev, legal) => { const sc = S.data?.scoring || {legalBonu
   const s = lik * sev + (legal ? sc.legalBonus : 0);
   return {score:s, level: s === 0 ? '' : s >= sc.high ? 'มาก' : s >= sc.mid ? 'ปานกลาง' : 'น้อย'}; };
 
-function openSettings(){
+function openSettings(from){
+  S.settingsFrom = from || 'home';
   if (S.adminPin) { loadAdmin().then(() => go('settings')).catch(e => toast(e.message)); return; }
   openSheet('<small>ต้องใช้รหัสตั้งค่า</small><b>เข้าเมนูตั้งค่า</b>', `<form id="adminForm" style="margin-top:12px">
     <label class="f" for="adminPinIn">รหัสตั้งค่า</label>
@@ -647,7 +674,7 @@ function openSettings(){
 }
 async function loadAdmin(){
   S.admin = await apiPost('adminData');
-  if (!S.setStage || !admStages().some(s => s.code === S.setStage)) S.setStage = admStages()[0]?.code;
+  if (!S.setStage || !admStages().some(s => s.code === S.setStage)) S.setStage = admStages().find(s => adm().items.some(i => i.stage === s.code))?.code || admStages()[0]?.code;
 }
 async function admSave(action, extra, msg){
   const btn = sheet.querySelector('.sh-f .btn.primary'); if (btn) { btn.disabled = true; btn.textContent = 'กำลังบันทึก...'; }
@@ -683,9 +710,162 @@ function renderAdmList(){
   $('#admCount').textContent = q ? `พบ ${list.length} ข้อ` : `ใช้งาน ${on} ข้อ${list.length > on ? ` · ปิดใช้งาน ${list.length - on}` : ''}`;
   if (!list.length) { box.innerHTML = `<div class="empty">${q ? 'ไม่พบรายการที่ค้นหา' : 'ขั้นตอนนี้ยังไม่มีสิ่งที่ต้องตรวจ'}</div>`; return; }
   const byTopic = new Map(); list.forEach(i => { if (!byTopic.has(i.topic)) byTopic.set(i.topic, []); byTopic.get(i.topic).push(i); });
-  box.innerHTML = `<div class="adm-list">${[...byTopic].map(([t, arr]) => `<div class="topic">${esc(t)}</div>` + arr.map(i =>
-    `<button class="adm-item ${i.active ? '' : 'off'}" data-edit="${esc(i.id)}">${i.kind === 'จุดเสี่ยง' ? riskBox(i) : '<span class="risk un">✓</span>'}
-      <span><span class="t1">${esc(i.text)}</span><span class="k">${esc(i.kind)}${i.active ? '' : ' · ปิดใช้งาน'}${q ? ' · ' + esc(admStage(i.stage).name) : ''}</span></span></button>`).join('')).join('')}</div>`;
+  const canDrag = !q;
+  const grip = canDrag ? '<span class="grip" aria-hidden="true" title="ลากเพื่อย้าย">⠿</span>' : '';
+  const mv = canDrag ? `<span class="mv"><button type="button" data-mv="up" aria-label="เลื่อนขึ้น" title="เลื่อนขึ้น">▲</button><button type="button" data-mv="down" aria-label="เลื่อนลง" title="เลื่อนลง">▼</button></span>` : '';
+  box.innerHTML = (canDrag ? '<div class="drag-hint">กด ▲ ▼ เพื่อเลื่อนขึ้นลง หรือคลิกค้างที่รายการแล้วลาก (มือถือ: ลากที่ ⠿) · เลื่อนข้อข้ามหัวข้อ = ย้ายไปอยู่หัวข้อนั้น · หัวข้อก็เลื่อนได้ทั้งกลุ่ม</div>' : '') +
+    `<div class="adm-list" id="dragList">${[...byTopic].map(([t, arr]) =>
+      `<div class="adm-topic" data-topic="${esc(t)}">${grip}<span class="tt">${esc(t)}</span><span class="small">${arr.length} ข้อ</span>${mv}</div>` + arr.map(i =>
+      `<div class="adm-item ${i.active ? '' : 'off'}" role="button" tabindex="0" data-edit="${esc(i.id)}">${grip}${i.kind === 'จุดเสี่ยง' ? riskBox(i) : '<span class="risk un">✓</span>'}
+        <span class="body"><span class="t1">${esc(i.text)}</span><span class="k">${esc(i.kind)}${i.active ? '' : ' · ปิดใช้งาน'}${q ? ' · ' + esc(admStage(i.stage).name) : ''}</span></span>${mv}</div>`).join('')).join('')}</div>`;
+}
+
+/* ---------- ลากเพื่อจัดลำดับ (เมนูตั้งค่า) ----------
+ * เมาส์: คลิกค้าง ~0.25 วิ แล้วลาก หรือจับที่ ⠿ ลากได้ทันที / มือถือ: ลากที่ ⠿
+ * ลากข้อ = ย้ายข้อเดียว (วางใต้หัวข้อไหนก็เปลี่ยนเป็นหัวข้อนั้น) · ลากหัวข้อ = ย้ายทั้งหัวข้อพร้อมข้อข้างใต้
+ */
+const DRAG = {hold:null, start:null, active:null};
+function dragBlock(el){
+  if (!el.classList.contains('adm-topic')) return [el];
+  const out = [el]; let n = el.nextElementSibling;
+  while (n && !n.classList.contains('adm-topic')) { out.push(n); n = n.nextElementSibling; }
+  return out;
+}
+document.addEventListener('pointerdown', e => {
+  if (S.view !== 'settings' || S.setQuery.trim()) return;
+  if (e.target.closest('.mv')) return;
+  const el = e.target.closest('#dragList > .adm-item, #dragList > .adm-topic'); if (!el) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const onGrip = !!e.target.closest('.grip');
+  if (e.pointerType !== 'mouse' && !onGrip) return;          // จอสัมผัส: ลากที่ ⠿ เท่านั้น เพื่อให้เลื่อนหน้าได้ตามปกติ
+  DRAG.start = {x:e.clientX, y:e.clientY, el, id:e.pointerId};
+  if (onGrip) { e.preventDefault(); beginDrag(e); }
+  else DRAG.hold = setTimeout(() => beginDrag(e), 250);
+});
+document.addEventListener('pointermove', e => {
+  if (DRAG.hold && DRAG.start && Math.hypot(e.clientX - DRAG.start.x, e.clientY - DRAG.start.y) > 6) { clearTimeout(DRAG.hold); DRAG.hold = null; DRAG.start = null; }
+  if (!DRAG.active) return;
+  e.preventDefault();
+  moveDrag(e.clientX, e.clientY);
+}, {passive:false});
+document.addEventListener('pointerup', e => { if (DRAG.hold){ clearTimeout(DRAG.hold); DRAG.hold = null; DRAG.start = null; } if (DRAG.active) endDrag(false); });
+document.addEventListener('pointercancel', () => { if (DRAG.hold){ clearTimeout(DRAG.hold); DRAG.hold = null; } if (DRAG.active) endDrag(true); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && DRAG.active) endDrag(true); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#dragList [data-edit]')) { e.preventDefault(); itemForm(e.target.dataset.edit); } });
+
+function beginDrag(e){
+  DRAG.hold = null;
+  const el = DRAG.start?.el; if (!el || !el.isConnected) return;
+  const list = $('#dragList');
+  const block = dragBlock(el);
+  const r0 = block[0].getBoundingClientRect(), r1 = block[block.length - 1].getBoundingClientRect();
+  const ghost = document.createElement('div'); ghost.className = 'drag-ghost';
+  ghost.style.width = list.getBoundingClientRect().width + 'px';
+  block.slice(0, 4).forEach(b => ghost.appendChild(b.cloneNode(true)));
+  if (block.length > 4) ghost.insertAdjacentHTML('beforeend', `<div class="small muted" style="padding:6px 0">และอีก ${block.length - 4} ข้อ</div>`);
+  document.body.appendChild(ghost);
+  const ph = document.createElement('div'); ph.className = 'drag-ph';
+  ph.style.height = Math.min(r1.bottom - r0.top, 160) + 'px';
+  list.insertBefore(ph, block[0]);
+  const order0 = [...list.children].filter(x => x !== ph).map(x => x.dataset.edit || 'T:' + x.dataset.topic).join('|');
+  block.forEach(b => b.style.display = 'none');
+  document.body.classList.add('drag-on');
+  DRAG.active = {el, block, ghost, ph, list, dy: DRAG.start.y - r0.top, isTopic: el.classList.contains('adm-topic'), order0, lastY: DRAG.start.y};
+  if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
+  moveDrag(DRAG.start.x, DRAG.start.y);
+  autoScroll();
+}
+function moveDrag(x, y){
+  const a = DRAG.active; a.lastY = y;
+  a.ghost.style.left = a.list.getBoundingClientRect().left + 'px';
+  a.ghost.style.top = (y - a.dy) + 'px';
+  const rows = [...a.list.children].filter(c => c !== a.ph && c.style.display !== 'none' && (a.isTopic ? c.classList.contains('adm-topic') : true));
+  let before = null;
+  for (const c of rows) { const r = c.getBoundingClientRect(); if (y < r.top + r.height / 2) { before = c; break; } }
+  if (!a.isTopic && before && before === a.list.querySelector('.adm-topic')) {   // ข้อตรวจต้องอยู่ใต้หัวข้อใดหัวข้อหนึ่ง
+    const first = before; before = first.nextElementSibling;
+    while (before && (before === a.ph || before.style.display === 'none')) before = before.nextElementSibling;
+  }
+  if (before) { if (a.ph.nextElementSibling !== before) a.list.insertBefore(a.ph, before); }
+  else if (a.list.lastElementChild !== a.ph) a.list.appendChild(a.ph);
+}
+function autoScroll(){
+  const a = DRAG.active; if (!a) return;
+  const edge = 70, h = window.innerHeight;
+  let v = 0;
+  if (a.lastY < edge + 54) v = -Math.ceil((edge + 54 - a.lastY) / 6);
+  else if (a.lastY > h - edge) v = Math.ceil((a.lastY - (h - edge)) / 6);
+  if (v) { window.scrollBy(0, v); moveDrag(parseFloat(a.ghost.style.left) || 0, a.lastY); }
+  requestAnimationFrame(autoScroll);
+}
+function endDrag(cancel){
+  const a = DRAG.active; DRAG.active = null; DRAG.start = null;
+  document.body.classList.remove('drag-on');
+  a.ghost.remove();
+  if (!cancel) a.block.forEach(b => a.list.insertBefore(b, a.ph));
+  a.ph.remove();
+  a.block.forEach(b => b.style.display = '');
+  S.suppressClick = true; setTimeout(() => { S.suppressClick = false; }, 80);
+  if (cancel) return;
+  const order1 = [...a.list.children].map(x => x.dataset.edit || 'T:' + x.dataset.topic).join('|');
+  if (order1 === a.order0) return;
+  saveOrder(a.list, null, false, true);
+}
+/* ปุ่ม ▲ ▼: เลื่อนข้อทีละตำแหน่ง (ข้ามหัวข้อได้) หรือเลื่อนทั้งหัวข้อสลับกับหัวข้อข้างเคียง */
+function moveOne(el, dir){
+  const list = $('#dragList'); if (!el || !list) return;
+  const isTopic = el.classList.contains('adm-topic');
+  const key = el.dataset.edit || el.dataset.topic;
+  if (isTopic) {
+    const block = dragBlock(el);
+    if (dir === 'up') {
+      let p = el.previousElementSibling; while (p && !p.classList.contains('adm-topic')) p = p.previousElementSibling;
+      if (!p) return toast('อยู่บนสุดแล้ว');
+      block.forEach(b => list.insertBefore(b, p));
+    } else {
+      const nextHead = block[block.length - 1].nextElementSibling;
+      if (!nextHead) return toast('อยู่ล่างสุดแล้ว');
+      const nb = dragBlock(nextHead); const after = nb[nb.length - 1].nextElementSibling;
+      block.forEach(b => list.insertBefore(b, after));
+    }
+  } else if (dir === 'up') {
+    const p = el.previousElementSibling;
+    if (!p || (p.classList.contains('adm-topic') && !p.previousElementSibling)) return toast('อยู่บนสุดแล้ว');
+    list.insertBefore(el, p);                 // ถ้า p เป็นหัวข้อ ข้อนี้จะไปเป็นข้อสุดท้ายของหัวข้อก่อนหน้า
+  } else {
+    const n = el.nextElementSibling;
+    if (!n) return toast('อยู่ล่างสุดแล้ว');
+    list.insertBefore(el, n.nextElementSibling); // ถ้า n เป็นหัวข้อ ข้อนี้จะไปเป็นข้อแรกของหัวข้อถัดไป
+  }
+  saveOrder(list, key, isTopic);
+}
+
+let orderT = null, orderPending = null;
+function saveOrder(list, focusKey, isTopic, immediate){
+  const ids = [], topics = {}; let topic = '';
+  [...list.children].forEach(c => {
+    if (c.classList.contains('adm-topic')) topic = c.dataset.topic;
+    else if (c.dataset.edit) { ids.push(c.dataset.edit); topics[c.dataset.edit] = topic; }
+  });
+  // อัปเดตในเครื่องทันที แล้วรวมการกดหลายครั้งเป็นการบันทึกครั้งเดียว
+  const all = adm().items; const map = Object.fromEntries(all.map(i => [i.id, i]));
+  const slots = []; all.forEach((i, k) => { if (i.stage === S.setStage) slots.push(k); });
+  const moved = ids.map(id => ({...map[id], topic: topics[id] || map[id].topic}));
+  slots.forEach((k, n) => { all[k] = moved[n]; });
+  const y = window.scrollY; renderAdmList(); window.scrollTo(0, y);
+  if (focusKey) {
+    const sel = isTopic ? `.adm-topic[data-topic="${CSS.escape(focusKey)}"]` : `.adm-item[data-edit="${CSS.escape(focusKey)}"]`;
+    const el = document.querySelector('#dragList ' + sel);
+    if (el) { el.classList.add('flash'); const r = el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 20) el.scrollIntoView({block:'center'}); }
+  }
+  orderPending = {stage: S.setStage, ids, topics};
+  clearTimeout(orderT);
+  orderT = setTimeout(flushOrder, immediate ? 0 : 700);
+}
+async function flushOrder(){
+  const data = orderPending; orderPending = null; if (!data) return;
+  try { await apiPost('reorderItems', {data}); toast('บันทึกลำดับแล้ว'); }
+  catch (e){ toast(e.message); try { await loadAdmin(); } catch(err){} render(); }
 }
 
 function itemForm(id){
@@ -841,7 +1021,10 @@ document.addEventListener('submit', async e => {
 });
 
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button, a'); if (!t) return;
+  const t = e.target.closest('button, a, [data-edit]'); if (!t) return;
+  if (t.dataset.mv){ moveOne(t.closest('.adm-item, .adm-topic'), t.dataset.mv); return; }
+  if (t.dataset.sortstage){ S.setStage = t.dataset.sortstage; S.setTab = 'items'; S.setQuery = ''; openSettings('stage'); return; }
+  if (S.suppressClick && t.closest('#dragList')) { e.preventDefault(); return; }   // เพิ่งลากเสร็จ ไม่ต้องเปิดฟอร์ม
   const d = t.dataset;
   if (d.close){ closeSheet(); return; }
   /* settings */

@@ -200,6 +200,36 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
 .flash{animation:flash .6s ease-out}
 @keyframes flash{from{background:var(--obs-bg)}to{background:transparent}}
 .ver{font-size:11.5px;color:var(--muted);text-align:center;margin:24px 0 8px}
+
+/* ตรวจรถบริษัท */
+.veh{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-top:12px}
+.veh-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.vt-wrap{overflow-x:auto;margin:0 -12px;padding:0 12px;-webkit-overflow-scrolling:touch}
+.vt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.vt th{font-size:11.5px;font-weight:600;color:var(--muted);text-align:center;padding:4px 3px 6px;vertical-align:bottom;line-height:1.25;min-width:52px;max-width:80px}
+.vt th.pl{text-align:left}
+.vt td{padding:3px;border-top:1px solid var(--line);text-align:center}
+.vt .pl{position:sticky;left:0;background:var(--card);z-index:1;min-width:136px;text-align:left}
+.vt .no{display:inline-block;width:20px;font-size:11px;color:var(--muted);text-align:right;margin-right:2px}
+.plate{width:calc(100% - 24px);border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:6px 7px;font-size:14px}
+.plate:placeholder-shown{border-style:dashed}
+.vc{width:44px;height:36px;border-radius:7px;border:1px solid var(--line);background:var(--soft);font-size:18px;font-weight:700;line-height:1;padding:0}
+.vc.pass{background:var(--pass);border-color:var(--pass);color:#fff}
+.vc.fail{background:var(--fail);border-color:var(--fail);color:#fff}
+.vc.na{background:var(--na-bg);color:var(--na)}
+.vc:disabled{opacity:.3;cursor:not-allowed}
+.vmore{width:32px;height:36px;border:0;background:none;color:var(--muted);font-size:18px;padding:0}
+.vmore.has{color:var(--obs)}
+tr.vfail .plate{border-color:var(--fail)}
+tr.vx td{text-align:left;background:var(--soft);padding:8px 10px 10px}
+tr.vx .pl{background:var(--soft)}
+.vcrow{display:flex;gap:6px;align-items:center;margin-top:8px}
+.vcrow .t{flex:1}
+.vrep td.c{text-align:center;font-weight:700}
+.vrep th{font-size:11.5px;min-width:58px;line-height:1.3}
+.vrep td:first-child{white-space:nowrap}
+.vrep td:last-child,.vrep th:last-child{min-width:170px}
+.vrep .p{color:var(--pass)} .vrep .x{color:var(--fail)} .vrep .n{color:var(--na)}
 .adm-item.off .t1{text-decoration:line-through}
 .form .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .form .three{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
@@ -238,7 +268,7 @@ table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '3 ธ.ค. 69 · จัดลำดับข้อตรวจ';
+const APP_VERSION = '4 ธ.ค. 69 · ตรวจรถบริษัท';
 /* ================================= */
 
 const RES = [
@@ -378,7 +408,7 @@ async function loadRound(silent){
     Object.values(local).forEach(r => { if (pend.has(S.round.round_id + '|' + r.item_id)) S.results[r.item_id] = r; });
     S.claims = {}; d.claims.forEach(c => S.claims[c.stage] = c.auditor);
     LS.set('ris_round_' + S.round.round_id, {results:S.results, claims:S.claims});
-    if (silent && S.openItem) return;
+    if (silent && (S.openItem || document.activeElement?.matches?.('#app input, #app textarea'))) return;
     render();
   }catch(e){ if(!silent) toast(e.message); }
 }
@@ -498,7 +528,7 @@ function vRound(){
         const hi = list.filter(i => i.level === 'มาก').length;
         return `<div class="stage">${ring(t.done, t.total)}
           <button class="go" data-stage="${s.code}"><span style="font-weight:500">${esc(s.name)}</span>
-          <span class="who ${who===me?'me':''}">${who ? (who===me ? 'คุณรับผิดชอบส่วนนี้' : 'ผู้ตรวจ: ' + esc(who)) : 'ยังไม่มีผู้รับผิดชอบ'} · ${t.done}/${t.total} ข้อ${hi ? ` · เสี่ยงมาก ${hi}` : ''}${t.fail ? ` · <span style="color:var(--fail)">ไม่ผ่าน ${t.fail}</span>` : ''}</span></button>
+          <span class="who ${who===me?'me':''}">${who ? (who===me ? 'คุณรับผิดชอบส่วนนี้' : 'ผู้ตรวจ: ' + esc(who)) : 'ยังไม่มีผู้รับผิดชอบ'} · ${t.done}/${t.total} ข้อ${isVehStage(s.code) ? (() => { const v = vTally(); return ` · ตรวจรถ ${v.done}/${v.total} ช่อง${v.fail ? ` (ไม่ผ่าน ${v.fail})` : ''}`; })() : ''}${hi ? ` · เสี่ยงมาก ${hi}` : ''}${t.fail ? ` · <span style="color:var(--fail)">ไม่ผ่าน ${t.fail}</span>` : ''}</span></button>
           <button class="info" data-info="${s.code}" aria-label="ส่วนนี้ตรวจอะไรบ้าง">i</button>
           ${who === me ? `<button class="btn sm" data-unclaim="${s.code}">ปล่อย</button>` : !who ? `<button class="btn sm" data-claim="${s.code}">รับตรวจ</button>` : ''}
         </div>`; }).join('')}</section>`;
@@ -531,6 +561,7 @@ function vStage(){
       <span class="row">${!who ? `<button class="btn sm" data-claim="${S.stage}">รับตรวจส่วนนี้</button>` : ''}
       <button class="btn sm" data-info="${S.stage}">ส่วนนี้ตรวจอะไรบ้าง</button>
       <button class="btn sm" data-sortstage="${S.stage}" title="ต้องใช้รหัสตั้งค่า">จัดลำดับ / แก้ข้อ</button></span></div>
+    ${isVehStage(S.stage) ? vVehicles() : ''}
     <div class="chips" style="margin-top:8px">${chips}</div>`;
   // จัดข้อที่หัวข้อเดียวกันไว้ด้วยกัน (ข้อที่เพิ่มจากเมนูตั้งค่าอาจอยู่ท้ายชีต)
   const byTopic = new Map(); shown.forEach(i => { if (!byTopic.has(i.topic)) byTopic.set(i.topic, []); byTopic.get(i.topic).push(i); });
@@ -593,7 +624,8 @@ function vReport(){
     ${r.note ? `<div style="margin-top:4px">${esc(r.note)}</div>` : '<div class="need">ยังไม่ได้บันทึกสิ่งที่พบ</div>'}
     ${i.impact ? `<div class="small muted">ผลกระทบ: ${esc(i.impact)}</div>` : ''}
     ${i.action ? `<div class="small muted">แนวทางแก้ไข: ${esc(i.action)}</div>` : ''}
-    <div class="small muted">ตรวจโดย ${esc(r.auditor)}${r.sample ? ' · จำนวนที่ตรวจ ' + esc(r.sample) : ''}${r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">หลักฐาน</a>` : ''}</div></div>`; }).join('') || '<div class="empty">ไม่มีประเด็นที่ไม่ผ่านหรือข้อสังเกต</div>'}`;
+    <div class="small muted">ตรวจโดย ${esc(r.auditor)}${r.sample ? ' · จำนวนที่ตรวจ ' + esc(r.sample) : ''}${r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">หลักฐาน</a>` : ''}</div></div>`; }).join('') || '<div class="empty">ไม่มีประเด็นที่ไม่ผ่านหรือข้อสังเกต</div>'}
+  ${vVehicleReport()}`;
 }
 
 /* ---------- popups ---------- */
@@ -665,6 +697,7 @@ const admScore = (lik, sev, legal) => { const sc = S.data?.scoring || {legalBonu
 
 function openSettings(from){
   S.settingsFrom = from || 'home';
+  if (S.setTab !== 'vehicles' || from !== 'stage') S.vcEdit = null;
   if (S.adminPin) { loadAdmin().then(() => go('settings')).catch(e => toast(e.message)); return; }
   openSheet('<small>ต้องใช้รหัสตั้งค่า</small><b>เข้าเมนูตั้งค่า</b>', `<form id="adminForm" style="margin-top:12px">
     <label class="f" for="adminPinIn">รหัสตั้งค่า</label>
@@ -684,11 +717,13 @@ async function admSave(action, extra, msg){
 
 function vSettings(){
   const tabs = `<div class="seg" role="tablist">
-    <button class="${S.setTab==='items'?'on':''}" data-settab="items">สิ่งที่ต้องตรวจ</button>
+    <button class="${S.setTab==='items'?'on':''}" data-settab="items">ข้อตรวจ</button>
     <button class="${S.setTab==='stages'?'on':''}" data-settab="stages">ขั้นตอน</button>
+    <button class="${S.setTab==='vehicles'?'on':''}" data-settab="vehicles">ตรวจรถ</button>
     <button class="${S.setTab==='branches'?'on':''}" data-settab="branches">สาขา</button></div>`;
   if (S.setTab === 'stages') return tabs + vSetStages();
   if (S.setTab === 'branches') return tabs + vSetBranches();
+  if (S.setTab === 'vehicles') return tabs + vSetVChecks();
   const opts = adm().groups.map(g => `<optgroup label="${esc(g.name)}">${g.stages.map(s =>
     `<option value="${s.code}" ${s.code===S.setStage?'selected':''}>${esc(s.name)} (${adm().items.filter(i => i.stage===s.code && i.active).length})</option>`).join('')}</optgroup>`).join('');
   return tabs + `<div class="adm-bar">
@@ -964,6 +999,93 @@ function groupForm(code){
     ${code ? '<button class="btn danger" data-delgroup="1">ลบกลุ่ม</button>' : '<span></span>'}
     <button class="btn primary" data-savegroup="1" style="min-width:120px">บันทึก</button></div>`);
 }
+/* ---------- ตรวจรถบริษัท ----------
+ * แถว = รถของสาขา (เก็บในแท็บ Vehicles) · คอลัมน์ = ช่องตรวจ (แท็บ VChecks)
+ * ผลแต่ละช่องเก็บใน Results ด้วย item_id = V:<รหัสรถ>:<รหัสช่อง> และหมายเหตุ V:<รหัสรถ>:note
+ */
+const VRES = [{v:'ผ่าน', c:'pass', s:'✓'}, {v:'ไม่ผ่าน', c:'fail', s:'✗'}, {v:'ไม่เกี่ยวข้อง', c:'na', s:'–'}];
+const VSYM = Object.fromEntries(VRES.map(r => [r.v, r]));
+const isVehStage = code => !!code && code === S.data?.vehicleStage;
+const vChecks = () => (S.data?.vchecks || []).filter(c => c.active);
+const vehOfBranch = b => (S.data?.vehicles || []).filter(v => v.branch === b && v.active);
+const vKey = (vid, cid) => `V:${vid}:${cid}`;
+function vTally(){
+  const vs = S.round ? vehOfBranch(S.round.branch).filter(v => v.plate) : [], cks = vChecks();
+  const t = {cars: vs.length, total: vs.length * cks.length, done:0, pass:0, fail:0, na:0};
+  vs.forEach(v => cks.forEach(c => { const r = S.results[vKey(v.vid, c.cid)]?.result; if (!r) return;
+    t.done++; if (r === 'ผ่าน') t.pass++; else if (r === 'ไม่ผ่าน') t.fail++; else t.na++; }));
+  return t;
+}
+function vVehicles(){
+  const b = S.round.branch, vs = vehOfBranch(b), cks = vChecks();
+  if (!vs.length) {
+    if (!S.vSeeding) {
+      S.vSeeding = true;
+      api('seedVehicles', {branch: b, n: S.data.vehicleSlots || 17}).then(d => {
+        const ids = new Set(S.data.vehicles.map(v => v.vid));
+        d.vehicles.forEach(v => { if (!ids.has(v.vid)) S.data.vehicles.push(v); });
+        S.vSeeding = false; render();
+      }).catch(e => { S.vSeeding = false; toast(e.message); });
+    }
+    return `<section class="veh"><b>ตรวจรถบริษัท</b><p class="muted small" style="margin:4px 0 0">กำลังเตรียมช่องใส่ทะเบียนรถ…</p></section>`;
+  }
+  const t = vTally();
+  const rows = vs.map((v, n) => {
+    const has = !!v.plate, note = S.results[vKey(v.vid, 'note')]?.note || '';
+    const anyFail = cks.some(c => S.results[vKey(v.vid, c.cid)]?.result === 'ไม่ผ่าน');
+    const cells = cks.map(c => { const r = S.results[vKey(v.vid, c.cid)]?.result || ''; const m = VSYM[r];
+      return `<td><button class="vc ${m ? m.c : ''}" data-vcell="${v.vid}|${c.cid}" ${has ? '' : 'disabled'} aria-label="${esc(c.name)}: ${esc(r || 'ยังไม่ตรวจ')}" title="${esc(c.name)}">${m ? m.s : ''}</button></td>`; }).join('');
+    return `<tr class="${anyFail ? 'vfail' : ''}"><td class="pl"><span class="no">${n + 1}</span><input class="plate" data-vplate="${v.vid}" value="${esc(v.plate)}" placeholder="ทะเบียนรถ" autocomplete="off" aria-label="ทะเบียนรถคันที่ ${n + 1}"></td>${cells}
+      <td><button class="vmore ${note ? 'has' : ''}" data-vmore="${v.vid}" aria-label="หมายเหตุและตัวเลือก" title="หมายเหตุ / ลบ">${note ? '✎' : '⋯'}</button></td></tr>` +
+      (S.vOpen === v.vid ? `<tr class="vx"><td colspan="${cks.length + 2}">
+        <label class="f" style="margin-top:0">หมายเหตุรถ ${esc(v.plate || 'คันนี้')}</label>
+        <input class="t" data-vnote="${v.vid}" value="${esc(note)}" placeholder="เช่น พ.ร.บ. หมด 12/69, ไม่มีสำเนาหน้าเล่ม">
+        <div class="row" style="margin-top:8px"><button class="btn sm" data-vall="${v.vid}" ${has ? '' : 'disabled'}>✓ ช่องที่ยังว่าง = ผ่าน</button>
+        <button class="btn sm danger" data-vdel="${v.vid}">ลบรถคันนี้</button></div></td></tr>` : '');
+  }).join('');
+  return `<section class="veh"><div class="veh-h"><div><b>ตรวจรถบริษัท</b>
+      <div class="small muted">${t.cars}/${vs.length} คันใส่ทะเบียนแล้ว · ตรวจ ${t.done}/${t.total} ช่อง${t.fail ? ` · <span style="color:var(--fail)">ไม่ผ่าน ${t.fail}</span>` : ''}</div></div>
+      <button class="btn sm" data-vchecks="1" title="ต้องใช้รหัสตั้งค่า">แก้ช่องตรวจ</button></div>
+    <p class="small muted" style="margin:6px 0 8px">ใส่ทะเบียนแล้วแตะช่องเพื่อเปลี่ยน: ว่าง → ✓ ผ่าน → ✗ ไม่ผ่าน → – ไม่มี/ไม่เกี่ยวข้อง · ⋯ = หมายเหตุ / ลบรถ</p>
+    <div class="vt-wrap"><table class="vt"><thead><tr><th class="pl">ทะเบียนรถ</th>${cks.map(c => `<th>${esc(c.name)}</th>`).join('')}<th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-vadd="1">+ เพิ่มรถ</button>
+      <span class="small muted">ทะเบียนจำไว้ให้สาขา${esc(b)} ใช้ต่อในรอบหน้า</span></div></section>
+    <h3 style="margin-top:20px">หัวข้อตรวจอื่นในขั้นตอนนี้</h3>`;
+}
+function vVehicleReport(){
+  const b = S.round.branch;
+  const vs = (S.data.vehicles || []).filter(v => v.branch === b && ((v.active && v.plate) || vChecks().some(c => S.results[vKey(v.vid, c.cid)]?.result)));
+  if (!vs.length) return '';
+  const cks = (S.data.vchecks || []).filter(c => c.active || vs.some(v => S.results[vKey(v.vid, c.cid)]?.result));
+  const t = vTally();
+  const cls = {'ผ่าน':'p', 'ไม่ผ่าน':'x', 'ไม่เกี่ยวข้อง':'n'};
+  return `<h3>ตรวจรถบริษัท (${t.cars} คัน · ผ่าน ${t.pass} · ไม่ผ่าน ${t.fail} ช่อง)</h3>
+  <div class="tbl"><table class="t vrep"><thead><tr><th>ทะเบียน</th>${cks.map(c => `<th style="text-align:center">${esc(c.name)}</th>`).join('')}<th>หมายเหตุ</th></tr></thead><tbody>
+  ${vs.map(v => `<tr><td>${esc(v.plate || '–')}</td>${cks.map(c => { const r = S.results[vKey(v.vid, c.cid)]?.result || '';
+    return `<td class="c ${cls[r] || ''}">${VSYM[r]?.s || ''}</td>`; }).join('')}<td>${esc(S.results[vKey(v.vid, 'note')]?.note || '')}</td></tr>`).join('')}
+  </tbody></table></div><p class="small muted">✓ ผ่าน · ✗ ไม่ผ่าน · – ไม่มี/ไม่เกี่ยวข้อง · ช่องว่าง = ยังไม่ตรวจ (ตารางนี้ไม่นำไปคิดคะแนนการควบคุม)</p>`;
+}
+const vPlateT = {};
+function vSaveVehicle(vid, plate){
+  clearTimeout(vPlateT[vid]);
+  vPlateT[vid] = setTimeout(() => api('saveVehicle', {vid, plate}).catch(e => toast('บันทึกทะเบียนไม่สำเร็จ: ' + e.message)), 600);
+}
+
+function vSetVChecks(){
+  if (!S.vcEdit) S.vcEdit = vChecks().map(c => ({cid: c.cid, name: c.name}));
+  const L = S.vcEdit;
+  return `<div class="panel" style="margin-top:4px">
+    <b>ช่องตรวจรถบริษัท</b>
+    <p class="small muted" style="margin:2px 0 6px">แสดงเป็นคอลัมน์ในตารางตรวจรถ เรียงซ้ายไปขวาตามลำดับนี้</p>
+    ${L.map((c, i) => `<div class="vcrow"><span class="no small muted" style="width:18px;text-align:right">${i + 1}</span>
+      <input class="t" data-vcname="${i}" value="${esc(c.name)}" placeholder="เช่น ประกันภัย">
+      <span class="mv" style="flex-direction:row"><button type="button" data-vcup="${i}" aria-label="เลื่อนขึ้น">▲</button><button type="button" data-vcdown="${i}" aria-label="เลื่อนลง">▼</button></span>
+      <button class="btn sm danger" data-vcdel="${i}" aria-label="ลบช่องนี้">ลบ</button></div>`).join('')}
+    <div class="row" style="margin-top:12px;justify-content:space-between"><button class="btn sm" data-vcadd="1">+ เพิ่มช่องตรวจ</button>
+      <button class="btn primary" data-vcsave="1">บันทึกช่องตรวจ</button></div></div>
+    <p class="note">ช่องที่ลบจะไม่แสดงในรอบตรวจใหม่ แต่ผลที่ตรวจไว้แล้วยังอยู่ในรายงานรอบเดิม ทะเบียนรถแก้ได้ในหน้าตรวจ ขั้นตอน "${esc(stageName(S.data.vehicleStage || 'G1'))}"</p>`;
+}
+
 function vSetBranches(){
   return `<div class="panel" style="margin-top:4px">
     <label class="f" for="brList" style="margin-top:0">รายชื่อสาขา (บรรทัดละสาขา)</label>
@@ -1023,6 +1145,48 @@ document.addEventListener('submit', async e => {
 document.addEventListener('click', async e => {
   const t = e.target.closest('button, a, [data-edit]'); if (!t) return;
   if (t.dataset.mv){ moveOne(t.closest('.adm-item, .adm-topic'), t.dataset.mv); return; }
+  /* ตรวจรถ */
+  if (t.dataset.vcell){
+    const [vid, cid] = t.dataset.vcell.split('|'); const k = vKey(vid, cid);
+    const order = ['', 'ผ่าน', 'ไม่ผ่าน', 'ไม่เกี่ยวข้อง'];
+    const next = order[(order.indexOf(S.results[k]?.result || '') + 1) % order.length];
+    setResult(k, {result: next});
+    if (next === 'ไม่ผ่าน' && !S.results[vKey(vid, 'note')]?.note) S.vOpen = vid;
+    render(); return;
+  }
+  if (t.dataset.vmore){ S.vOpen = S.vOpen === t.dataset.vmore ? null : t.dataset.vmore; render();
+    if (S.vOpen) setTimeout(() => document.querySelector(`[data-vnote="${CSS.escape(S.vOpen)}"]`)?.focus(), 50); return; }
+  if (t.dataset.vall){ const vid = t.dataset.vall;
+    vChecks().forEach(c => { if (!S.results[vKey(vid, c.cid)]?.result) setResult(vKey(vid, c.cid), {result:'ผ่าน'}); });
+    render(); return; }
+  if (t.dataset.vadd){
+    t.disabled = true;
+    try { const v = await api('saveVehicle', {branch: S.round.branch, plate: ''}); S.data.vehicles.push(v); render();
+      setTimeout(() => { const el = document.querySelector(`[data-vplate="${CSS.escape(v.vid)}"]`); el?.focus(); el?.scrollIntoView({block:'center'}); }, 50); }
+    catch (err){ toast(err.message); t.disabled = false; }
+    return;
+  }
+  if (t.dataset.vdel){
+    const v = S.data.vehicles.find(x => x.vid === t.dataset.vdel);
+    if (!confirm(`ลบรถ ${v?.plate || 'ช่องนี้'} ออกจากรายการของสาขา?`)) return;
+    try { await api('deleteVehicle', {vid: v.vid}); v.active = false; S.vOpen = null; render(); toast('ลบรถแล้ว'); } catch (err){ toast(err.message); }
+    return;
+  }
+  if (t.dataset.vchecks){ S.setStage = S.stage; S.setTab = 'vehicles'; S.vcEdit = null; openSettings('stage'); return; }
+  if (t.dataset.vcup || t.dataset.vcdown){
+    const i = +(t.dataset.vcup ?? t.dataset.vcdown), j = t.dataset.vcup != null ? i - 1 : i + 1, L = S.vcEdit;
+    if (j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; render(); return;
+  }
+  if (t.dataset.vcdel){ S.vcEdit.splice(+t.dataset.vcdel, 1); render(); return; }
+  if (t.dataset.vcadd){ S.vcEdit.push({cid:'', name:''}); render(); setTimeout(() => document.querySelector(`[data-vcname="${S.vcEdit.length - 1}"]`)?.focus(), 50); return; }
+  if (t.dataset.vcsave){
+    const data = S.vcEdit.filter(c => c.name.trim());
+    if (!data.length) { toast('ต้องมีอย่างน้อย 1 ช่องตรวจ'); return; }
+    t.disabled = true;
+    try { const r = await apiPost('saveVChecks', {data}); S.data.vchecks = r.vchecks; S.vcEdit = null; render(); toast('บันทึกช่องตรวจแล้ว'); }
+    catch (err){ toast(err.message); t.disabled = false; }
+    return;
+  }
   if (t.dataset.sortstage){ S.setStage = t.dataset.sortstage; S.setTab = 'items'; S.setQuery = ''; openSettings('stage'); return; }
   if (S.suppressClick && t.closest('#dragList')) { e.preventDefault(); return; }   // เพิ่งลากเสร็จ ไม่ต้องเปิดฟอร์ม
   const d = t.dataset;
@@ -1110,6 +1274,12 @@ document.addEventListener('change', e => {
 let typeT = null;
 document.addEventListener('input', e => {
   if (e.target.id === 'admQ'){ S.setQuery = e.target.value; renderAdmList(); return; }
+  if (e.target.dataset.vplate){ const v = S.data.vehicles.find(x => x.vid === e.target.dataset.vplate); if (v) { v.plate = e.target.value.trim(); vSaveVehicle(v.vid, v.plate); }
+    e.target.closest('tr').querySelectorAll('.vc').forEach(b => b.disabled = !e.target.value.trim());   // ไม่ re-render เพื่อไม่ให้การกดช่องถัดไปหาย
+    return; }
+  if (e.target.dataset.vnote){ const k = vKey(e.target.dataset.vnote, 'note'); S.results[k] = {...(S.results[k] || {item_id:k}), note: e.target.value};
+    clearTimeout(typeT); typeT = setTimeout(() => setResult(k, {note: e.target.value, result: ''}), 700); return; }
+  if (e.target.dataset.vcname != null){ S.vcEdit[+e.target.dataset.vcname].name = e.target.value; return; }
   const f = e.target.dataset.field; if (!f) return;
   const id = e.target.closest('.item').dataset.item;
   S.results[id] = {...(S.results[id] || {item_id:id}), [f]: e.target.value};

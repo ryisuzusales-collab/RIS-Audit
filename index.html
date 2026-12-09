@@ -122,6 +122,9 @@ textarea.t{min-height:64px;resize:vertical}
 .res button.on.fail{background:var(--fail);border-color:var(--fail);color:#fff}
 .res button.on.na{background:var(--na);border-color:var(--na);color:#fff}
 .more{margin-top:8px;display:none}
+.cnt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)}
+.cnt input.n{width:58px;border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:4px 6px;text-align:center;font-size:14px;color:var(--ink)}
+.cnt .pct b{color:var(--fail)}
 .item.open .more{display:block}
 .more .two{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
 .foot{font-size:12px;color:var(--muted);margin-top:6px;display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -166,6 +169,33 @@ table.t th,table.t td{border-bottom:1px solid var(--line);padding:7px 8px;text-a
 table.t th{font-weight:600;color:var(--muted);font-size:13px}
 table.t td.n{text-align:right;font-variant-numeric:tabular-nums}
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+.click{cursor:pointer}
+tr.click:hover td{background:var(--soft)}
+.lnk{color:var(--brand);font-weight:500}
+.sumline{font-size:13.5px;line-height:1.8;margin-bottom:6px}
+.sumline .x,.sumblk.x>b{color:var(--fail)} .sumline .o,.sumblk.o>b{color:var(--obs)} .sumline .p,.sumblk.p>b{color:var(--pass)}
+.cntl{color:var(--fail);margin-top:2px}
+.stg{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-top:10px;break-inside:avoid}
+.stg-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.stg-h b{font-size:16px}
+.stg-no{display:block;font-size:12px;color:var(--muted)}
+.stg-k{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.7}
+.pill{flex:none;font-size:12px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.pill.pass{background:var(--pass-bg);color:var(--pass)} .pill.obs{background:var(--obs-bg);color:var(--obs)}
+.pill.fail{background:var(--fail-bg);color:var(--fail)} .pill.un{background:var(--soft);color:var(--muted)}
+.sumblk{margin-top:8px;font-size:14px}
+.sumblk ul{margin:4px 0 0;padding-left:20px}
+.sumblk li{margin:3px 0}
+.why{font-size:13px;color:var(--muted)}
+table.sub{font-size:12.5px}
+table.sub th,table.sub td{padding:6px 4px}
+table.sub th:first-child,table.sub td:first-child{padding-left:8px}
+table.sub th:last-child,table.sub td:last-child{padding-right:8px}
+table.sub td:nth-child(2){min-width:110px}
+table.sub th{font-size:12px;white-space:nowrap}
+table.sub tfoot td{font-weight:600;border-bottom:0}
+.rs{font-size:12px;font-weight:600;white-space:nowrap}
+.rs.pass{color:var(--pass)} .rs.obs{color:var(--obs)} .rs.fail{color:var(--fail)} .rs.na{color:var(--na)}
 .find{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;break-inside:avoid}
 .find .h{display:flex;gap:10px;align-items:flex-start}
 .find .h b{flex:1}
@@ -268,7 +298,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '4 ธ.ค. 69 · ตรวจรถบริษัท';
+const APP_VERSION = '9 ธ.ค. 69 · รายงานสรุปรายจุด';
 /* ================================= */
 
 const RES = [
@@ -330,6 +360,16 @@ async function apiPost(action, extra = {}){
 }
 
 /* ---------- derived helpers ---------- */
+const num = v => { const n = parseFloat(String(v ?? '').replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; };
+const pct1 = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
+function cnt(r){ const n = num(r?.sample), k = num(r?.bad); return {n, k: k || 0, hasK: k !== null, p: n ? pct1(k || 0, n) : null}; }
+function cntText(r){
+  const c = cnt(r);
+  if (c.n === null && !c.hasK) return '';
+  if (c.n !== null && c.k > c.n) return '<span class="need">ไม่ผ่านมากกว่าที่ตรวจ</span>';
+  const warn = r?.result === 'ผ่าน' && c.k > 0 ? ' <span class="need">มีรายการไม่ผ่าน แต่ผลเป็น "ผ่าน"</span>' : '';
+  return (c.p !== null ? `ไม่ผ่าน <b>${c.p}%</b>` : '') + warn;
+}
 const items = () => S.data?.items || [];
 const itemById = id => items().find(i => i.id === id);
 const stageObj = code => { for (const g of S.data.groups) for (const s of g.stages) if (s.code === code) return s; return {code, name:code}; };
@@ -424,6 +464,7 @@ function go(view, extra = {}){
 }
 $('#backBtn').onclick = async () => {
   if (orderPending) { clearTimeout(orderT); await flushOrder(); }   // บันทึกลำดับที่ค้างก่อนออก
+  if (S.view === 'rgroup') { go('report'); return; }
   if (S.view === 'stage' || S.view === 'report') go('round', {openItem:null});
   else if (S.view === 'round') { refreshRounds(); go('home'); }
   else if (S.view === 'settings') {
@@ -438,15 +479,17 @@ $('#syncBtn').onclick = () => { if (S.queue.length) flush(); else toast('ทุ�
 /* ---------- views ---------- */
 function render(){
   const app = $('#app'), back = $('#backBtn'), title = $('#title');
-  $('#bottom').classList.add('hide'); back.classList.toggle('hide', !['round','stage','report','settings'].includes(S.view));
+  $('#bottom').classList.add('hide'); back.classList.toggle('hide', !['round','stage','report','settings','rgroup'].includes(S.view));
   $('#gearBtn').classList.toggle('hide', S.view !== 'home');
   updateSync();
-  if (S.view === 'login') { title.innerHTML = 'ตรวจสอบภายใน RIS'; app.innerHTML = vLogin(); return; }
+  if (S.view === 'login') { title.innerHTML = 'RIS Internal Audit'; app.innerHTML = vLogin(); return; }
   if (S.view === 'settings') { title.innerHTML = 'ตั้งค่า<small>สิ่งที่ต้องตรวจ ขั้นตอน และสาขา</small>'; app.innerHTML = vSettings() + `<div class="ver">เวอร์ชัน ${APP_VERSION}</div>`; renderAdmList(); return; }
-  if (S.view === 'home') { title.innerHTML = `ตรวจสอบภายใน RIS<small>${esc(S.cfg.user)}</small>`; app.innerHTML = vHome() + `<div class="ver">เวอร์ชัน ${APP_VERSION}</div>`; return; }
+  if (S.view === 'home') { title.innerHTML = `RIS Internal Audit<small>${esc(S.cfg.user)}</small>`; app.innerHTML = vHome() + `<div class="ver">เวอร์ชัน ${APP_VERSION}</div>`; return; }
   const rd = S.round;
   if (S.view === 'round') { title.innerHTML = `สาขา${esc(rd.branch)}<small>รอบตรวจ ${thDate(rd.date)}</small>`; app.innerHTML = vRound(); return; }
   if (S.view === 'stage') { title.innerHTML = `${esc(stageName(S.stage))}<small>สาขา${esc(rd.branch)} ${thDate(rd.date)}</small>`; app.innerHTML = vStage(); renderStageBottom(); return; }
+  if (S.view === 'rgroup') { const g = S.data.groups.find(x => x.code === S.rgroup);
+    title.innerHTML = `${S.rgroup === 'ALL' ? 'รายงานฉบับเต็ม' : 'รายงาน · ' + esc(g?.name || '')}<small>สาขา${esc(rd.branch)} ${thDate(rd.date)}</small>`; app.innerHTML = vReportGroup(S.rgroup); return; }
   if (S.view === 'report') { title.innerHTML = `รายงานผลตรวจ<small>สาขา${esc(rd.branch)} ${thDate(rd.date)}</small>`; app.innerHTML = vReport(); return; }
 }
 
@@ -578,11 +621,13 @@ function vStage(){
       <button class="txt" data-detail="${esc(i.id)}">${esc(i.text)}</button>
       <div class="meta">${riskBox(i)} ${riskLabel(i)} <button class="linkbtn" data-detail="${esc(i.id)}">ตรวจอะไรบ้าง</button></div>
       <div class="res">${RES.map(x => `<button class="${x.c} ${r.result===x.v?'on':''}" data-set="${x.v}" aria-pressed="${r.result===x.v}">${x.v}</button>`).join('')}</div>
+      <div class="cnt"><label>ตรวจ <input class="n" data-field="sample" inputmode="numeric" value="${esc(r.sample)}" placeholder="–" aria-label="จำนวนที่ตรวจ"> รายการ</label>
+        <label>ไม่ผ่าน <input class="n" data-field="bad" inputmode="numeric" value="${esc(r.bad)}" placeholder="–" aria-label="จำนวนที่ไม่ผ่าน"></label>
+        <span class="pct">${cntText(r)}</span></div>
       <div class="more">
         <label class="f">บันทึกสิ่งที่พบ${needNote ? ' <span class="need">ควรระบุเมื่อไม่ผ่านหรือมีข้อสังเกต</span>' : ''}</label>
         <textarea class="t" data-field="note" placeholder="เช่น พบใบรับเงินชั่วคราวเลขที่ ... ไม่ลงสมุดคุม">${esc(r.note)}</textarea>
-        <div class="two"><div><label class="f">จำนวนที่ตรวจ</label><input class="t" data-field="sample" value="${esc(r.sample)}" placeholder="เช่น 12 ใบ"></div>
-        <div><label class="f">ลิงก์รูปหรือหลักฐาน</label><input class="t" data-field="link" value="${esc(r.link)}" placeholder="ลิงก์ Google Drive"></div></div>
+        <label class="f">ลิงก์รูปหรือหลักฐาน</label><input class="t" data-field="link" value="${esc(r.link)}" placeholder="ลิงก์ Google Drive">
       </div>
       <div class="foot"><span>${r.auditor ? 'ตรวจโดย ' + esc(r.auditor) + (r.updated_at ? ' ' + thTime(r.updated_at) : '') : ''}${isPend ? ' <span class="pend">รอส่ง</span>' : ''}</span>
         <button class="btn sm" data-toggle="1">${open ? 'ย่อ' : (r.note ? 'ดูบันทึก' : 'เพิ่มบันทึก')}</button></div>
@@ -606,26 +651,105 @@ function vReport(){
   const all = tally(items()); const sc = score(all);
   const auditors = [...new Set(Object.values(S.results).map(r => r.auditor).filter(Boolean))];
   const gRows = S.data.groups.map(g => { const t = tally(items().filter(i => i.group === g.code)); const s = score(t);
-    return `<tr><td>${esc(g.name)}</td><td class="n">${t.done}/${t.total}</td><td class="n">${t.pass}</td><td class="n">${t.obs}</td><td class="n">${t.fail}</td><td class="n">${pct(s)}</td></tr>`; }).join('');
+    return `<tr class="click" data-rgroup="${g.code}" tabindex="0"><td><span class="lnk">${esc(g.name)}</span> <span class="noprint">›</span></td><td class="n">${t.done}/${t.total}</td><td class="n">${t.pass}</td><td class="n">${t.obs}</td><td class="n">${t.fail}</td><td class="n">${pct(s)}</td></tr>`; }).join('');
+  const checked = all.pass + all.obs + all.fail, ssAll = sampleSum(items());
   const finds = items().filter(i => ['ไม่ผ่าน','ข้อสังเกต'].includes(S.results[i.id]?.result))
     .sort((a,b) => (S.results[a.id].result === 'ไม่ผ่าน' ? 0 : 1) - (S.results[b.id].result === 'ไม่ผ่าน' ? 0 : 1) || weightOf(b) - weightOf(a));
-  return `<div class="row noprint" style="margin-top:12px"><button class="btn sm" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
+  return `<div class="row noprint" style="margin-top:12px"><button class="btn sm" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button>
+    <button class="btn sm primary" data-rgroup="ALL">รายงานฉบับเต็ม (สรุปทุกจุด)</button></div>
   <h2>สาขา${esc(S.round.branch)} ตรวจวันที่ ${thDate(S.round.date)}</h2>
   <p class="small muted">ผู้ตรวจ: ${auditors.map(esc).join(', ') || '–'}</p>
   <div class="panel row" style="justify-content:space-between"><div><div class="score-big">${pct(sc)}</div><div class="small muted">คะแนนการควบคุม (ถ่วงน้ำหนักความเสี่ยง)</div></div>
     <div style="flex:1;min-width:160px">${progBar(all)}<div class="small muted">ตรวจแล้ว ${all.done} จาก ${all.total} ข้อ</div></div></div>
   <div class="kpi"><div><b style="color:var(--pass)">${all.pass}</b>ผ่าน</div><div><b style="color:var(--obs)">${all.obs}</b>ข้อสังเกต</div><div><b style="color:var(--fail)">${all.fail}</b>ไม่ผ่าน</div><div><b>${all.highFail}</b>เสี่ยงมาก ไม่ผ่าน</div></div>
   <p class="small muted noprint">ข้อที่คะแนนความเสี่ยงสูงมีน้ำหนักมากกว่า ผ่านได้เต็ม ข้อสังเกตได้ครึ่ง ไม่ผ่านได้ 0 <button class="linkbtn" data-howscore="1">ดูวิธีคิด</button></p>
-  <h3>แยกตามฝ่าย</h3>
+  <h3>แยกตามฝ่าย <span class="small muted noprint" style="font-weight:400">· แตะชื่อกลุ่มเพื่อดูสรุปรายจุด</span></h3>
   <div class="tbl"><table class="t"><thead><tr><th>กลุ่ม</th><th>ตรวจ</th><th>ผ่าน</th><th>สังเกต</th><th>ไม่ผ่าน</th><th>คะแนน</th></tr></thead><tbody>${gRows}</tbody></table></div>
   <h3>ประเด็นที่พบ (${finds.length}) เรียงตามความเสี่ยง</h3>
+  <div class="panel sumline">ตรวจทั้งหมด <b>${checked}</b> หัวข้อย่อย (ไม่นับข้อที่ไม่เกี่ยวข้อง) · ไม่ผ่าน <b class="x">${all.fail}</b> · ข้อสังเกต <b class="o">${all.obs}</b>
+    · รวม <b>${all.fail + all.obs}</b> ประเด็น${checked ? ` (${pct1(all.fail + all.obs, checked)}% ของที่ตรวจ)` : ''}
+    ${ssAll.n ? `<br>จำนวนตัวอย่างที่ตรวจรวม <b>${ssAll.n}</b> รายการ · ไม่ผ่าน <b class="x">${ssAll.k}</b> รายการ (${ssAll.p}%)` : ''}</div>
   ${finds.map(i => { const r = S.results[i.id]; return `<div class="find"><div class="h">${riskBox(i) || '<span class="risk un">–</span>'}<b>${esc(i.text)}</b><span class="stamp ${RC[r.result]}" style="position:static;flex:none">${esc(r.result)}</span></div>
     <div class="small muted" style="margin-top:4px">${esc(stageName(i.stage))} · ${esc(i.topic)}</div>
     ${r.note ? `<div style="margin-top:4px">${esc(r.note)}</div>` : '<div class="need">ยังไม่ได้บันทึกสิ่งที่พบ</div>'}
     ${i.impact ? `<div class="small muted">ผลกระทบ: ${esc(i.impact)}</div>` : ''}
     ${i.action ? `<div class="small muted">แนวทางแก้ไข: ${esc(i.action)}</div>` : ''}
-    <div class="small muted">ตรวจโดย ${esc(r.auditor)}${r.sample ? ' · จำนวนที่ตรวจ ' + esc(r.sample) : ''}${r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">หลักฐาน</a>` : ''}</div></div>`; }).join('') || '<div class="empty">ไม่มีประเด็นที่ไม่ผ่านหรือข้อสังเกต</div>'}
+    ${cntLine(r)}
+    <div class="small muted">ตรวจโดย ${esc(r.auditor)}${r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">หลักฐาน</a>` : ''}</div></div>`; }).join('') || '<div class="empty">ไม่มีประเด็นที่ไม่ผ่านหรือข้อสังเกต</div>'}
   ${vVehicleReport()}`;
+}
+
+/* ---------- รายงานรายกลุ่ม: สรุปทีละจุด (ขั้นตอน) ---------- */
+function sampleSum(list){
+  let n = 0, k = 0, c = 0;
+  list.forEach(i => { const r = S.results[i.id]; if (!r?.result || r.result === 'ไม่เกี่ยวข้อง') return;
+    const x = cnt(r); if (x.n !== null) { n += x.n; k += Math.min(x.k, x.n); c++; } });
+  return {n, k, c, p: pct1(k, n)};
+}
+function cntLine(r){
+  const c = cnt(r); if (c.n === null) return '';
+  return `<div class="small cntl">ตรวจ ${c.n} รายการ · ไม่ผ่าน ${c.k} รายการ (${c.p}%)</div>`;
+}
+function stageStatus(t){
+  if (!t.done) return ['ยังไม่ตรวจ', 'un'];
+  if (t.fail) return ['พบจุดไม่ผ่าน', 'fail'];
+  if (t.obs) return ['มีข้อสังเกต', 'obs'];
+  return [t.done < t.total ? 'ไม่พบจุดเสี่ยง (ตรวจยังไม่ครบ)' : 'ไม่พบจุดเสี่ยง', 'pass'];
+}
+function vehicleSummary(){
+  const vt = vTally(); if (!vt.total) return '';
+  const fails = [];
+  vehOfBranch(S.round.branch).filter(v => v.plate).forEach(v => {
+    const bad = vChecks().filter(c => S.results[vKey(v.vid, c.cid)]?.result === 'ไม่ผ่าน').map(c => c.name);
+    if (bad.length) fails.push(`<li><b>${esc(v.plate)}</b>: ${bad.map(esc).join(', ')}${S.results[vKey(v.vid, 'note')]?.note ? ` — ${esc(S.results[vKey(v.vid, 'note')].note)}` : ''}</li>`);
+  });
+  return `<div class="sumblk ${vt.fail ? 'x' : 'p'}"><b>ตรวจรถบริษัท ${vt.cars} คัน · ${vt.done}/${vt.total} ช่อง · ไม่ผ่าน ${vt.fail} ช่อง${vt.done ? ` (${pct1(vt.fail, vt.done - vt.na)}%)` : ''}</b>
+    ${fails.length ? `<ul>${fails.join('')}</ul>` : vt.done ? '<div>ไม่พบรถที่เอกสารไม่ครบหรือหมดอายุ</div>' : ''}</div>`;
+}
+function stageCard(code, no){
+  const st = stageObj(code), list = itemsOfStage(code), t = tally(list), sc = score(t), ss = sampleSum(list);
+  const by = v => list.filter(i => S.results[i.id]?.result === v);
+  const pass = by('ผ่าน'), obs = by('ข้อสังเกต'), fail = by('ไม่ผ่าน'), na = by('ไม่เกี่ยวข้อง');
+  const todo = list.filter(i => !S.results[i.id]?.result);
+  const [stTxt, stCls] = stageStatus(t);
+  const why = i => { const r = S.results[i.id]; return `<li>${esc(i.text)}<div class="why">สาเหตุ: ${r.note ? esc(r.note) : '<span class="need">ยังไม่ได้ระบุ</span>'}</div>${cntLine(r)}</li>`; };
+  let sum;
+  if (!t.done) sum = `<p class="muted" style="margin:6px 0 0">ยังไม่ได้ตรวจขั้นตอนนี้</p>`;
+  else if (!fail.length && !obs.length) sum = `<div class="sumblk p"><b>ตรวจ ${pass.length} เรื่อง ผลการตรวจไม่พบจุดเสี่ยง</b>
+      <ul>${pass.map(i => `<li>${esc(i.text)}</li>`).join('')}</ul></div>`;
+  else sum = (fail.length ? `<div class="sumblk x"><b>✗ ไม่ผ่าน ${fail.length} เรื่อง</b><ul>${fail.map(why).join('')}</ul></div>` : '')
+    + (obs.length ? `<div class="sumblk o"><b>! ข้อสังเกต ${obs.length} เรื่อง</b><ul>${obs.map(why).join('')}</ul></div>` : '')
+    + (pass.length ? `<div class="sumblk p"><b>✓ ผ่าน ${pass.length} เรื่อง</b><ul>${pass.map(i => `<li>${esc(i.text)}</li>`).join('')}</ul></div>` : '');
+  if (t.done && (na.length || todo.length)) sum += `<p class="small muted" style="margin:6px 0 0">${na.length ? `ไม่เกี่ยวข้อง ${na.length} เรื่อง` : ''}${na.length && todo.length ? ' · ' : ''}${todo.length ? `ยังไม่ได้ตรวจ ${todo.length} เรื่อง` : ''}</p>`;
+  if (isVehStage(code)) sum += vehicleSummary();
+  const rows = list.map((i, k) => { const r = S.results[i.id] || {}, c = cnt(r);
+    return `<tr><td class="n">${k + 1}</td><td>${esc(i.text)}</td><td>${r.result ? `<span class="rs ${RC[r.result]}">${esc(r.result)}</span>` : '<span class="muted">–</span>'}</td>
+      <td class="n">${c.n ?? '–'}</td><td class="n">${c.hasK ? c.k : '–'}</td><td class="n">${c.p !== null ? c.p + '%' : '–'}</td></tr>`; }).join('');
+  return `<section class="stg"><div class="stg-h"><div><span class="stg-no">จุดที่ ${no}</span><b>${esc(st.name)}</b></div><span class="pill ${stCls}">${stTxt}</span></div>
+    <div class="stg-k">หัวข้อย่อย ${list.length} · ตรวจแล้ว ${t.done} · ผ่าน ${t.pass} · ข้อสังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${sc !== null ? ` · คะแนน ${sc}%` : ''}
+      ${ss.n ? `<br>ตัวอย่างที่ตรวจ ${ss.n} รายการ · ไม่ผ่าน ${ss.k} รายการ (${ss.p}%)` : ''}</div>
+    ${sum}
+    <div class="tbl" style="margin-top:10px"><table class="t sub"><thead><tr><th class="n">#</th><th>หัวข้อย่อย</th><th>ผล</th><th class="n">ตรวจ</th><th class="n">ไม่ผ่าน</th><th class="n">%</th></tr></thead>
+      <tbody>${rows}</tbody><tfoot><tr><td></td><td>รวม</td><td></td><td class="n">${ss.c ? ss.n : '–'}</td><td class="n">${ss.c ? ss.k : '–'}</td><td class="n">${ss.p !== null ? ss.p + '%' : '–'}</td></tr></tfoot></table></div>
+  </section>`;
+}
+function vReportGroup(code){
+  const groups = code === 'ALL' ? S.data.groups : S.data.groups.filter(g => g.code === code);
+  const auditors = [...new Set(Object.values(S.results).map(r => r.auditor).filter(Boolean))];
+  let html = `<div class="row noprint" style="margin-top:12px"><button class="btn sm" onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>
+    <h2>สาขา${esc(S.round.branch)} ตรวจวันที่ ${thDate(S.round.date)}</h2><p class="small muted">ผู้ตรวจ: ${auditors.map(esc).join(', ') || '–'}</p>`;
+  groups.forEach(g => {
+    const stages = g.stages.filter(s => itemsOfStage(s.code).length);
+    if (!stages.length) return;
+    const gl = items().filter(i => i.group === g.code), t = tally(gl), sc = score(t), ss = sampleSum(gl);
+    const cnts = {pass:0, obs:0, fail:0, un:0}; stages.forEach(s => cnts[stageStatus(tally(itemsOfStage(s.code)))[1]]++);
+    html += `<section class="grp"><h2 style="margin-bottom:6px">${esc(g.name)}</h2>
+      <div class="panel sumline">ตรวจ <b>${stages.length}</b> จุด: ไม่พบจุดเสี่ยง <b class="p">${cnts.pass}</b> · มีข้อสังเกต <b class="o">${cnts.obs}</b> · พบจุดไม่ผ่าน <b class="x">${cnts.fail}</b>${cnts.un ? ` · ยังไม่ตรวจ ${cnts.un}` : ''}
+        <br>หัวข้อย่อย ${t.total} · ตรวจแล้ว ${t.done} · ผ่าน ${t.pass} · ข้อสังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${sc !== null ? ` · คะแนน <b>${sc}%</b>` : ''}
+        ${ss.n ? `<br>ตัวอย่างที่ตรวจรวม ${ss.n} รายการ · ไม่ผ่าน ${ss.k} (${ss.p}%)` : ''}</div>
+      ${stages.map((s, k) => stageCard(s.code, k + 1)).join('')}</section>`;
+  });
+  return html;
 }
 
 /* ---------- popups ---------- */
@@ -786,6 +910,7 @@ document.addEventListener('pointermove', e => {
 document.addEventListener('pointerup', e => { if (DRAG.hold){ clearTimeout(DRAG.hold); DRAG.hold = null; DRAG.start = null; } if (DRAG.active) endDrag(false); });
 document.addEventListener('pointercancel', () => { if (DRAG.hold){ clearTimeout(DRAG.hold); DRAG.hold = null; } if (DRAG.active) endDrag(true); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && DRAG.active) endDrag(true); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-rgroup]')) { go('rgroup', {rgroup: e.target.dataset.rgroup}); return; } });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#dragList [data-edit]')) { e.preventDefault(); itemForm(e.target.dataset.edit); } });
 
 function beginDrag(e){
@@ -1107,7 +1232,7 @@ function setResult(itemId, patch){
   const prev = S.results[itemId] || {item_id:itemId};
   const rec = {...prev, ...patch, item_id:itemId, auditor:S.cfg.user, updated_at:new Date().toISOString()};
   S.results[itemId] = rec;
-  enqueue({round:S.round.round_id, item:itemId, result:rec.result || '', note:rec.note || '', sample:rec.sample || '', link:rec.link || ''});
+  enqueue({round:S.round.round_id, item:itemId, result:rec.result || '', note:rec.note || '', sample:rec.sample || '', link:rec.link || '', bad:rec.bad || ''});
 }
 function applyResult(id, val){
   const cur = S.results[id]?.result;
@@ -1143,7 +1268,8 @@ document.addEventListener('submit', async e => {
 });
 
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button, a, [data-edit]'); if (!t) return;
+  const t = e.target.closest('button, a, [data-edit], [data-rgroup]'); if (!t) return;
+  if (t.dataset.rgroup){ go('rgroup', {rgroup: t.dataset.rgroup}); return; }
   if (t.dataset.mv){ moveOne(t.closest('.adm-item, .adm-topic'), t.dataset.mv); return; }
   /* ตรวจรถ */
   if (t.dataset.vcell){
@@ -1281,8 +1407,9 @@ document.addEventListener('input', e => {
     clearTimeout(typeT); typeT = setTimeout(() => setResult(k, {note: e.target.value, result: ''}), 700); return; }
   if (e.target.dataset.vcname != null){ S.vcEdit[+e.target.dataset.vcname].name = e.target.value; return; }
   const f = e.target.dataset.field; if (!f) return;
-  const id = e.target.closest('.item').dataset.item;
+  const art = e.target.closest('.item'), id = art.dataset.item;
   S.results[id] = {...(S.results[id] || {item_id:id}), [f]: e.target.value};
+  if (f === 'sample' || f === 'bad') { const p = art.querySelector('.pct'); if (p) p.innerHTML = cntText(S.results[id]); }
   clearTimeout(typeT);
   typeT = setTimeout(() => setResult(id, {[f]: e.target.value}), 700);
 });

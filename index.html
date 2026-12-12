@@ -327,7 +327,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '12 ธ.ค. 69 · PDF และไฟล์แนบ';
+const APP_VERSION = '12 ธ.ค. 69 · PDF และไฟล์แนบ (แก้ PDF)';
 /* ================================= */
 
 const RES = [
@@ -897,14 +897,12 @@ function loadH2P(){
 }
 function buildPdfDoc(){
   const doc = document.createElement('div'); doc.className = 'pdfdoc';
-  const ctx = S.round && ['round','stage','report','rgroup'].includes(S.view) ? `สาขา${esc(S.round.branch)} · รอบตรวจ ${thDate(S.round.date)}` : '';
-  doc.innerHTML = `<div class="pdf-top"><b>RIS Internal Audit</b><span>${ctx}</span></div>`;
+  doc.innerHTML = `<div class="pdf-top"><b>RIS Internal Audit</b></div>`;
   const head = sheet.querySelector('.sh-h .t').cloneNode(true); head.className = 'pdf-title'; head.removeAttribute('id');
   const body = sheet.querySelector('.sh-b').cloneNode(true); body.className = 'pdf-body';
   body.querySelectorAll('button').forEach(b => { const d = document.createElement('div'); d.className = b.className + ' pbtn'; d.innerHTML = b.innerHTML; b.replaceWith(d); });
   body.querySelectorAll('input, textarea, select').forEach(x => x.remove());
   doc.appendChild(head); doc.appendChild(body);
-  doc.insertAdjacentHTML('beforeend', `<div class="pdf-foot">ส่งออกเมื่อ ${new Date().toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'})}${S.cfg.user ? ' โดย ' + esc(S.cfg.user) : ''}</div>`);
   return doc;
 }
 async function exportSheetPdf(btn){
@@ -913,12 +911,15 @@ async function exportSheetPdf(btn){
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
   toast('กำลังสร้าง PDF…');
   const host = document.createElement('div'); host.className = 'pdfhost'; host.appendChild(doc); document.body.appendChild(host);
+  // ตัวสร้าง PDF จับภาพตามตำแหน่งที่เลื่อนหน้าจอ ถ้าเลื่อนลงมาแล้วข้อมูลจะเยื้องหรือหาย จึงกลับไปบนสุดชั่วคราว
+  const sx = window.scrollX, sy = window.scrollY;
+  window.scrollTo(0, 0);
   try {
     await loadH2P();
     await window.html2pdf().set({
       margin: [10, 10, 12, 10], filename: file,
       image: {type: 'jpeg', quality: 0.95},
-      html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff'},
+      html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 800, windowHeight: Math.max(1200, doc.scrollHeight + 100)},
       jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
       pagebreak: {mode: ['css', 'legacy'], avoid: ['li', '.pbtn', '.scorebox', '.sec h4']}
     }).from(doc).save();
@@ -932,6 +933,7 @@ async function exportSheetPdf(btn){
     setTimeout(() => window.print(), 50);
   } finally {
     host.remove();
+    window.scrollTo(sx, sy);
     if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'PDF'; }
   }
 }

@@ -122,6 +122,17 @@ textarea.t{min-height:64px;resize:vertical}
 .res button.on.fail{background:var(--fail);border-color:var(--fail);color:#fff}
 .res button.on.na{background:var(--na);border-color:var(--na);color:#fff}
 .more{margin-top:8px;display:none}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.files:empty{display:none}
+.fchip{display:inline-flex;align-items:center;gap:6px;max-width:100%;border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:4px 6px;font-size:12.5px}
+.fchip img{width:44px;height:44px;object-fit:cover;border-radius:5px;background:var(--line);display:block}
+.fchip .fn{color:var(--ink);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fchip button{border:0;background:none;color:var(--muted);font-size:14px;padding:2px 4px}
+.ficon{font-size:20px;line-height:1}
+.upl{position:relative;display:inline-flex;align-items:center;gap:4px;cursor:pointer;overflow:hidden}
+.upl input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;font-size:0}
+.upst{font-size:12.5px;color:var(--obs);margin-left:8px}
+.fthumbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .cnt{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:13px;color:var(--muted)}
 .cnt input.n{width:58px;border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:4px 6px;text-align:center;font-size:14px;color:var(--ink)}
 .cnt .pct b{color:var(--fail)}
@@ -142,6 +153,20 @@ dialog.sheet::backdrop{background:rgba(10,15,20,.55)}
 .sh-h .t{flex:1;min-width:0}
 .sh-h .t small{display:block;color:var(--muted);font-size:12.5px;line-height:1.4}
 .sh-h .t b{display:block;font-size:17px;line-height:1.4;margin-top:2px}
+.sh-pdf{flex:none;height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--brand);background:var(--card);color:var(--brand);font-weight:600;font-size:13px}
+.sh-pdf:disabled{opacity:.5}
+/* เอกสาร PDF: สีโทนสว่างเสมอ */
+.pdfhost{position:fixed;left:-10000px;top:0;width:760px}
+.pdfdoc{--paper:#fff;--card:#fff;--ink:#18222E;--muted:#5B6876;--line:#D5DCE3;--soft:#F6F8FA;--brand:#B5121B;--pass:#1E7A4C;--obs:#A3650A;--fail:#B5121B;--na:#7A8591;
+  --pass-bg:#E6F3EC;--obs-bg:#FBF0DD;--fail-bg:#FBE7E8;--na-bg:#EEF0F2;background:#fff;color:#18222E;width:740px;padding:8px 6px;font-size:14px;line-height:1.6}
+.pdf-top{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #18222E;padding-bottom:6px;margin-bottom:10px;font-size:13px}
+.pdf-top b{font-size:14px;letter-spacing:.02em}
+.pdf-title small{display:block;color:#5B6876;font-size:12.5px}
+.pdf-title b{display:block;font-size:19px;line-height:1.4;margin-top:2px}
+.pdf-body .plist .pbtn{display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid #D5DCE3;padding:7px 0}
+.pdf-body .plist .k{display:block;font-size:12px;color:#5B6876}
+.pdf-foot{margin-top:16px;padding-top:6px;border-top:1px solid #D5DCE3;font-size:11.5px;color:#5B6876}
+#printArea{display:none}
 .sh-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);font-size:18px;line-height:1}
 .sh-b{overflow-y:auto;padding:4px 14px 16px;-webkit-overflow-scrolling:touch}
 .sh-f{border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
@@ -275,6 +300,9 @@ tr.vx .pl{background:var(--soft)}
 .hide{display:none!important}
 
 @media print{
+  body.print-sheet>*:not(#printArea){display:none!important}
+  body.print-sheet #printArea{display:block}
+  body.print-sheet .pdfdoc{width:auto}
   body{background:#fff;color:#000;padding:0}
   .bar,.bottom,.noprint,.line-tip,dialog{display:none!important}
   .find,.kpi div,.tbl{border-color:#bbb}
@@ -293,12 +321,13 @@ tr.vx .pl{background:var(--soft)}
 <main class="wrap" id="app"></main>
 <div class="bottom hide" id="bottom"><div class="wrap" id="bottomInner"></div></div>
 <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle"></dialog>
+<div id="printArea"></div>
 
 <script>
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '9 ธ.ค. 69 · รายงานสรุปรายจุด';
+const APP_VERSION = '12 ธ.ค. 69 · PDF และไฟล์แนบ';
 /* ================================= */
 
 const RES = [
@@ -321,7 +350,7 @@ const S = {
   round: null, results: {}, claims: {},
   stage: null, filter: 'all', stageFilter: 'all',
   openItem: null, justStamped: null, syncing: false, syncErr: false,
-  sheetItem: null,
+  sheetItem: null, uploading: {},
   adminPin: '', admin: null, setTab: 'items', setStage: null, setQuery: ''
 };
 if (API_URL) S.cfg.api = API_URL;
@@ -344,13 +373,14 @@ async function api(action, params = {}){
 }
 
 /* เมนูตั้งค่าส่ง POST แบบ text/plain (ข้อความยาวเกิน URL) ถ้าเครือข่ายไม่ยอม ถอยไปใช้ GET */
-async function apiPost(action, extra = {}){
+async function apiPost(action, extra = {}, postOnly = false){
   const payload = {action, pin: S.cfg.pin, user: S.cfg.user, adminPin: S.adminPin, ...extra};
   let j;
   try {
     const r = await fetch(S.cfg.api, {method:'POST', body: JSON.stringify(payload), redirect:'follow'});
     j = await r.json();
   } catch (e) {
+    if (postOnly) throw new Error('ส่งข้อมูลไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง');
     const q = new URLSearchParams(Object.fromEntries(Object.entries(payload).map(([k,v]) => [k, typeof v === 'object' ? JSON.stringify(v) : v])));
     const r = await fetch(S.cfg.api + '?' + q.toString(), {redirect:'follow'});
     j = await r.json();
@@ -627,9 +657,12 @@ function vStage(){
       <div class="more">
         <label class="f">บันทึกสิ่งที่พบ${needNote ? ' <span class="need">ควรระบุเมื่อไม่ผ่านหรือมีข้อสังเกต</span>' : ''}</label>
         <textarea class="t" data-field="note" placeholder="เช่น พบใบรับเงินชั่วคราวเลขที่ ... ไม่ลงสมุดคุม">${esc(r.note)}</textarea>
-        <label class="f">ลิงก์รูปหรือหลักฐาน</label><input class="t" data-field="link" value="${esc(r.link)}" placeholder="ลิงก์ Google Drive">
+        <label class="f">ไฟล์แนบ (รูปถ่าย / เอกสาร ได้ทุกไฟล์)</label>
+        <div class="files" data-files="${esc(i.id)}">${filesHtml(r, i.id, true)}</div>
+        <label class="btn sm upl"><input type="file" multiple data-upload="${esc(i.id)}" aria-label="แนบไฟล์">📎 แนบไฟล์ / ถ่ายรูป</label><span class="upst" data-upst="${esc(i.id)}">${upText(i.id)}</span>
+        <label class="f">ลิงก์หลักฐาน (ถ้ามี)</label><input class="t" data-field="link" value="${esc(r.link)}" placeholder="ลิงก์ Google Drive">
       </div>
-      <div class="foot"><span>${r.auditor ? 'ตรวจโดย ' + esc(r.auditor) + (r.updated_at ? ' ' + thTime(r.updated_at) : '') : ''}${isPend ? ' <span class="pend">รอส่ง</span>' : ''}</span>
+      <div class="foot"><span>${r.auditor ? 'ตรวจโดย ' + esc(r.auditor) + (r.updated_at ? ' ' + thTime(r.updated_at) : '') : ''}${isPend ? ' <span class="pend">รอส่ง</span>' : ''}${filesOf(r).length ? ` · 📎 ${filesOf(r).length} ไฟล์` : ''}</span>
         <button class="btn sm" data-toggle="1">${open ? 'ย่อ' : (r.note ? 'ดูบันทึก' : 'เพิ่มบันทึก')}</button></div>
     </article>`;
   });
@@ -675,6 +708,7 @@ function vReport(){
     ${i.impact ? `<div class="small muted">ผลกระทบ: ${esc(i.impact)}</div>` : ''}
     ${i.action ? `<div class="small muted">แนวทางแก้ไข: ${esc(i.action)}</div>` : ''}
     ${cntLine(r)}
+    ${filesOf(r).length ? `<div class="fthumbs">${filesHtml(r, i.id, false)}</div>` : ''}
     <div class="small muted">ตรวจโดย ${esc(r.auditor)}${r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">หลักฐาน</a>` : ''}</div></div>`; }).join('') || '<div class="empty">ไม่มีประเด็นที่ไม่ผ่านหรือข้อสังเกต</div>'}
   ${vVehicleReport()}`;
 }
@@ -712,7 +746,7 @@ function stageCard(code, no){
   const pass = by('ผ่าน'), obs = by('ข้อสังเกต'), fail = by('ไม่ผ่าน'), na = by('ไม่เกี่ยวข้อง');
   const todo = list.filter(i => !S.results[i.id]?.result);
   const [stTxt, stCls] = stageStatus(t);
-  const why = i => { const r = S.results[i.id]; return `<li>${esc(i.text)}<div class="why">สาเหตุ: ${r.note ? esc(r.note) : '<span class="need">ยังไม่ได้ระบุ</span>'}</div>${cntLine(r)}</li>`; };
+  const why = i => { const r = S.results[i.id]; return `<li>${esc(i.text)}<div class="why">สาเหตุ: ${r.note ? esc(r.note) : '<span class="need">ยังไม่ได้ระบุ</span>'}</div>${cntLine(r)}${filesOf(r).length ? `<div class="fthumbs">${filesHtml(r, i.id, false)}</div>` : ''}</li>`; };
   let sum;
   if (!t.done) sum = `<p class="muted" style="margin:6px 0 0">ยังไม่ได้ตรวจขั้นตอนนี้</p>`;
   else if (!fail.length && !obs.length) sum = `<div class="sumblk p"><b>ตรวจ ${pass.length} เรื่อง ผลการตรวจไม่พบจุดเสี่ยง</b>
@@ -754,8 +788,9 @@ function vReportGroup(code){
 
 /* ---------- popups ---------- */
 const sheet = $('#sheet');
-function openSheet(head, body, foot){
-  sheet.innerHTML = `<div class="sh-h"><div class="t" id="sheetTitle">${head}</div><button class="sh-x" data-close="1" aria-label="ปิด">✕</button></div>
+function openSheet(head, body, foot, pdfName){
+  S.sheetPdf = pdfName || '';
+  sheet.innerHTML = `<div class="sh-h"><div class="t" id="sheetTitle">${head}</div>${pdfName ? '<button class="sh-pdf" data-pdf="1" title="ส่งออกหน้านี้เป็นไฟล์ PDF">PDF</button>' : ''}<button class="sh-x" data-close="1" aria-label="ปิด">✕</button></div>
     <div class="sh-b">${body}</div>${foot ? `<div class="sh-f">${foot}</div>` : ''}`;
   if (!sheet.open) { try { sheet.showModal(); } catch(e){ sheet.setAttribute('open',''); } }
   sheet.querySelector('.sh-b').scrollTop = 0;
@@ -783,7 +818,7 @@ function itemSheet(id){
     ${i.action ? `<div class="sec"><h4>แนวทางแก้ไข</h4><p>${esc(i.action)}</p></div>` : ''}`;
   const r = S.view === 'stage' && S.round ? (S.results[id]?.result || '') : null;
   const foot = r === null ? '' : `<div class="res">${RES.map(x => `<button class="${x.c} ${r===x.v?'on':''}" data-sheetset="${x.v}">${x.v}</button>`).join('')}</div>`;
-  openSheet(`<small>${esc(stageName(i.stage))} · ${esc(i.topic)}</small><b>${esc(i.text)}</b>`, body, foot);
+  openSheet(`<small>${esc(stageName(i.stage))} · ${esc(i.topic)}</small><b>${esc(i.text)}</b>`, body, foot, 'วิธีตรวจ-' + i.text);
 }
 function stageSheet(code){
   const s = stageObj(code); const list = itemsOfStage(code);
@@ -797,7 +832,108 @@ function stageSheet(code){
     ${(s.reports||[]).length ? `<div class="sec"><h4>รายงานที่ควรเตรียม</h4><ul class="plain">${s.reports.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}
     <div class="sec"><h4>สิ่งที่ตรวจ (แตะเพื่อดูวิธีตรวจ)</h4><div class="plist">${sorted.map(i => `<button data-detail="${esc(i.id)}">${i.kind === 'จุดเสี่ยง' ? riskBox(i) : '<span class="risk un">✓</span>'}<span><span>${esc(i.text)}</span><span class="k">${esc(i.topic)}${i.sample && i.kind !== 'จุดเสี่ยง' ? ' · ' + esc(i.sample) : ''}</span></span></button>`).join('')}</div></div>`;
   openSheet(`<small>ส่วนนี้ตรวจอะไรบ้าง</small><b>${esc(s.name)}</b>`, body,
-    S.view === 'round' ? `<button class="btn primary block" data-stage="${code}">เริ่มตรวจส่วนนี้</button>` : '');
+    S.view === 'round' ? `<button class="btn primary block" data-stage="${code}">เริ่มตรวจส่วนนี้</button>` : '', 'ส่วนนี้ตรวจอะไรบ้าง-' + s.name);
+}
+
+/* ---------- ไฟล์แนบ (เก็บใน Google Drive ผ่าน Apps Script) ---------- */
+const MAX_UPLOAD_MB = 25;
+const filesOf = r => { try { const a = JSON.parse(r?.files || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+const isImg = f => /^image\//.test(f.mime || '') || /\.(jpe?g|png|gif|webp|heic|heif)$/i.test(f.name || '');
+const thumbUrl = f => `https://drive.google.com/thumbnail?id=${encodeURIComponent(f.id)}&sz=w240`;
+function filesHtml(r, itemId, editable){
+  return filesOf(r).map(f => `<span class="fchip">${isImg(f)
+      ? `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${thumbUrl(f)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ficon',textContent:'🖼'}))"></a>`
+      : '<span class="ficon">📄</span>'}
+    <a class="fn" href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.name)}</a>${editable ? `<button type="button" data-fdel="${esc(itemId)}|${esc(f.id)}" aria-label="ลบไฟล์ ${esc(f.name)}">✕</button>` : ''}</span>`).join('');
+}
+const upText = id => S.uploading[id] ? `กำลังอัปโหลด ${S.uploading[id]} ไฟล์…` : '';
+function refreshFiles(id){
+  const box = document.querySelector(`[data-files="${CSS.escape(id)}"]`); if (box) box.innerHTML = filesHtml(S.results[id], id, true);
+  const st = document.querySelector(`[data-upst="${CSS.escape(id)}"]`); if (st) st.textContent = upText(id);
+}
+async function prepFile(f){
+  let blob = f, mime = f.type || 'application/octet-stream', name = f.name || 'ไฟล์แนบ';
+  if (/^image\/(jpeg|png|webp)$/.test(mime) && f.size > 400 * 1024) {   // ย่อรูปใหญ่ให้อัปโหลดเร็วขึ้น (ด้านยาวไม่เกิน 1800px)
+    try {
+      const bmp = await createImageBitmap(f);
+      const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      const out = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.82));
+      if (out && out.size < f.size) { blob = out; mime = 'image/jpeg'; name = name.replace(/\.(png|webp)$/i, '.jpg'); }
+    } catch (e) {}
+  }
+  const base64 = await new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1] || ''); fr.onerror = bad; fr.readAsDataURL(blob); });
+  return {name, mime, base64};
+}
+async function uploadFiles(itemId, list){
+  if (!list.length || !S.round) return;
+  S.uploading[itemId] = (S.uploading[itemId] || 0) + list.length; refreshFiles(itemId);
+  let ok = 0;
+  for (const f of list) {
+    try {
+      if (f.size > MAX_UPLOAD_MB * 1024 * 1024) throw new Error(`ใหญ่เกิน ${MAX_UPLOAD_MB} MB`);
+      const data = await prepFile(f);
+      const res = await apiPost('uploadFile', {round: S.round.round_id, item: itemId, data}, true);
+      const cur = filesOf(S.results[itemId]); cur.push({id: res.id, name: res.name, url: res.url, mime: res.mime});
+      setResult(itemId, {files: JSON.stringify(cur)}); ok++;
+    } catch (e) { toast(`แนบ ${f.name} ไม่สำเร็จ: ${e.message}`); }
+    finally { S.uploading[itemId]--; refreshFiles(itemId); }
+  }
+  if (ok) toast(`แนบไฟล์แล้ว ${ok} ไฟล์`);
+}
+
+/* ---------- ส่งออก popup เป็น PDF ----------
+ * ใช้ html2pdf.js (โหลดเมื่อกดครั้งแรก) ได้ไฟล์ .pdf ตรง ๆ ถ้าโหลดไม่ได้ ถอยไปใช้หน้าพิมพ์ของเบราว์เซอร์ (บันทึกเป็น PDF)
+ */
+function loadScript(src){
+  return new Promise((ok, bad) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = bad; document.head.appendChild(sc); });
+}
+function loadH2P(){
+  if (window.html2pdf) return Promise.resolve();
+  return loadScript('https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js')
+    .catch(() => loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js'))
+    .then(() => { if (!window.html2pdf) throw new Error('no html2pdf'); });
+}
+function buildPdfDoc(){
+  const doc = document.createElement('div'); doc.className = 'pdfdoc';
+  const ctx = S.round && ['round','stage','report','rgroup'].includes(S.view) ? `สาขา${esc(S.round.branch)} · รอบตรวจ ${thDate(S.round.date)}` : '';
+  doc.innerHTML = `<div class="pdf-top"><b>RIS Internal Audit</b><span>${ctx}</span></div>`;
+  const head = sheet.querySelector('.sh-h .t').cloneNode(true); head.className = 'pdf-title'; head.removeAttribute('id');
+  const body = sheet.querySelector('.sh-b').cloneNode(true); body.className = 'pdf-body';
+  body.querySelectorAll('button').forEach(b => { const d = document.createElement('div'); d.className = b.className + ' pbtn'; d.innerHTML = b.innerHTML; b.replaceWith(d); });
+  body.querySelectorAll('input, textarea, select').forEach(x => x.remove());
+  doc.appendChild(head); doc.appendChild(body);
+  doc.insertAdjacentHTML('beforeend', `<div class="pdf-foot">ส่งออกเมื่อ ${new Date().toLocaleString('th-TH', {dateStyle:'medium', timeStyle:'short'})}${S.cfg.user ? ' โดย ' + esc(S.cfg.user) : ''}</div>`);
+  return doc;
+}
+async function exportSheetPdf(btn){
+  const doc = buildPdfDoc();
+  const file = ('RIS-' + (S.sheetPdf || 'export')).replace(/[\\/:*?"<>|\n]+/g, '-').slice(0, 80) + '.pdf';
+  if (btn) { btn.disabled = true; btn.textContent = '…'; }
+  toast('กำลังสร้าง PDF…');
+  const host = document.createElement('div'); host.className = 'pdfhost'; host.appendChild(doc); document.body.appendChild(host);
+  try {
+    await loadH2P();
+    await window.html2pdf().set({
+      margin: [10, 10, 12, 10], filename: file,
+      image: {type: 'jpeg', quality: 0.95},
+      html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff'},
+      jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
+      pagebreak: {mode: ['css', 'legacy'], avoid: ['li', '.pbtn', '.scorebox', '.sec h4']}
+    }).from(doc).save();
+    toast('บันทึกไฟล์ PDF แล้ว');
+  } catch (e) {
+    // สำรอง: หน้าพิมพ์ของเบราว์เซอร์ > เลือก "บันทึกเป็น PDF"
+    const pa = document.getElementById('printArea'); pa.innerHTML = ''; pa.appendChild(doc.cloneNode(true));
+    closeSheet(); document.body.classList.add('print-sheet');
+    const done = () => { document.body.classList.remove('print-sheet'); pa.innerHTML = ''; window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => window.print(), 50);
+  } finally {
+    host.remove();
+    if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'PDF'; }
+  }
 }
 function scoreSheet(){
   const sc = S.data.scoring || {legalBonus:5, high:6, mid:3, defaultWeight:3};
@@ -1232,7 +1368,7 @@ function setResult(itemId, patch){
   const prev = S.results[itemId] || {item_id:itemId};
   const rec = {...prev, ...patch, item_id:itemId, auditor:S.cfg.user, updated_at:new Date().toISOString()};
   S.results[itemId] = rec;
-  enqueue({round:S.round.round_id, item:itemId, result:rec.result || '', note:rec.note || '', sample:rec.sample || '', link:rec.link || '', bad:rec.bad || ''});
+  enqueue({round:S.round.round_id, item:itemId, result:rec.result || '', note:rec.note || '', sample:rec.sample || '', link:rec.link || '', bad:rec.bad || '', files:rec.files || ''});
 }
 function applyResult(id, val){
   const cur = S.results[id]?.result;
@@ -1317,6 +1453,14 @@ document.addEventListener('click', async e => {
   if (S.suppressClick && t.closest('#dragList')) { e.preventDefault(); return; }   // เพิ่งลากเสร็จ ไม่ต้องเปิดฟอร์ม
   const d = t.dataset;
   if (d.close){ closeSheet(); return; }
+  if (d.pdf){ exportSheetPdf(t); return; }
+  if (d.fdel){
+    const [id, fid] = d.fdel.split('|'); const f = filesOf(S.results[id]).find(x => x.id === fid);
+    if (!confirm(`ลบไฟล์ ${f?.name || ''}?`)) return;
+    setResult(id, {files: JSON.stringify(filesOf(S.results[id]).filter(x => x.id !== fid))});
+    refreshFiles(id); api('deleteFile', {id: fid}).catch(() => {});
+    return;
+  }
   /* settings */
   if (d.settab){ S.setTab = d.settab; render(); return; }
   if (d.edit){ itemForm(d.edit); return; }
@@ -1394,6 +1538,7 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.dataset.upload){ const fl = [...e.target.files]; const id = e.target.dataset.upload; e.target.value = ''; uploadFiles(id, fl); return; }
   if (e.target.id === 'admStage'){ S.setStage = e.target.value; S.setQuery = ''; const q = $('#admQ'); if (q) q.value = ''; renderAdmList(); return; }
   if (e.target.closest('#itemForm')) updatePreview();
 });

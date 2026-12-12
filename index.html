@@ -300,9 +300,13 @@ tr.vx .pl{background:var(--soft)}
 .hide{display:none!important}
 
 @media print{
+  @page{size:A4;margin:12mm}
+  body.print-sheet{background:#fff!important}
   body.print-sheet>*:not(#printArea){display:none!important}
   body.print-sheet #printArea{display:block}
-  body.print-sheet .pdfdoc{width:auto}
+  body.print-sheet .pdfdoc{width:auto;padding:0;font-size:13px}
+  body.print-sheet .pdfdoc li,body.print-sheet .pdfdoc .pbtn,body.print-sheet .pdfdoc .scorebox{break-inside:avoid}
+  body.print-sheet .pdfdoc *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff;color:#000;padding:0}
   .bar,.bottom,.noprint,.line-tip,dialog{display:none!important}
   .find,.kpi div,.tbl{border-color:#bbb}
@@ -327,7 +331,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '12 ธ.ค. 69 · PDF และไฟล์แนบ (แก้ PDF)';
+const APP_VERSION = '12 ธ.ค. 69 · แก้ PDF โน้ตบุ๊ก';
 /* ================================= */
 
 const RES = [
@@ -905,9 +909,28 @@ function buildPdfDoc(){
   doc.appendChild(head); doc.appendChild(body);
   return doc;
 }
+/* มือถือ: วาดหน้าเป็นรูป (html2canvas) มักเยื้องหรือหลุดขอบ จึงใช้ "พิมพ์ / บันทึกเป็น PDF" ของเครื่องแทน ได้ข้อความจริงและไม่เพี้ยน */
+const PRINT_PDF = (() => { try { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod|Mobile|Line\//i.test(navigator.userAgent); } catch (e) { return true; } })();
+function printPdf(doc, file){
+  const pa = document.getElementById('printArea'); pa.innerHTML = ''; pa.appendChild(doc);
+  closeSheet();
+  const oldTitle = document.title; document.title = file.replace(/\.pdf$/, '');   // ชื่อไฟล์ตอนบันทึกเป็น PDF
+  document.body.classList.add('print-sheet');
+  let cleaned = false;
+  const done = () => { if (cleaned) return; cleaned = true; document.body.classList.remove('print-sheet'); pa.innerHTML = ''; document.title = oldTitle; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  setTimeout(() => window.addEventListener('pointerdown', done, {once: true}), 1500);   // บางเครื่องไม่แจ้ง afterprint
+  if (typeof window.print !== 'function') { done(); toast('เบราว์เซอร์นี้พิมพ์ไม่ได้ ลองเปิดใน Chrome หรือ Safari'); return; }
+  window.print();
+}
 async function exportSheetPdf(btn){
   const doc = buildPdfDoc();
   const file = ('RIS-' + (S.sheetPdf || 'export')).replace(/[\\/:*?"<>|\n]+/g, '-').slice(0, 80) + '.pdf';
+  if (PRINT_PDF) {
+    toast(/iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'กดปุ่มแชร์ในหน้าพิมพ์ > บันทึกไปยังไฟล์' : 'เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF"');
+    printPdf(doc, file);   // เรียกทันทีในจังหวะที่กด (iPhone ไม่ยอมให้สั่งพิมพ์หลังรอ)
+    return;
+  }
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
   toast('กำลังสร้าง PDF…');
   const host = document.createElement('div'); host.className = 'pdfhost'; host.appendChild(doc); document.body.appendChild(host);
@@ -919,18 +942,13 @@ async function exportSheetPdf(btn){
     await window.html2pdf().set({
       margin: [10, 10, 12, 10], filename: file,
       image: {type: 'jpeg', quality: 0.95},
-      html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0, windowWidth: 800, windowHeight: Math.max(1200, doc.scrollHeight + 100)},
+      html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0},
       jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
       pagebreak: {mode: ['css', 'legacy'], avoid: ['li', '.pbtn', '.scorebox', '.sec h4']}
     }).from(doc).save();
     toast('บันทึกไฟล์ PDF แล้ว');
   } catch (e) {
-    // สำรอง: หน้าพิมพ์ของเบราว์เซอร์ > เลือก "บันทึกเป็น PDF"
-    const pa = document.getElementById('printArea'); pa.innerHTML = ''; pa.appendChild(doc.cloneNode(true));
-    closeSheet(); document.body.classList.add('print-sheet');
-    const done = () => { document.body.classList.remove('print-sheet'); pa.innerHTML = ''; window.removeEventListener('afterprint', done); };
-    window.addEventListener('afterprint', done);
-    setTimeout(() => window.print(), 50);
+    printPdf(doc.cloneNode(true), file);   // สำรอง: หน้าพิมพ์ของเบราว์เซอร์ > บันทึกเป็น PDF
   } finally {
     host.remove();
     window.scrollTo(sx, sy);

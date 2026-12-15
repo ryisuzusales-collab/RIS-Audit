@@ -145,6 +145,8 @@ textarea.t{min-height:64px;resize:vertical}
 /* popup (bottom sheet on phones) */
 dialog.sheet{border:0;padding:0;width:100%;max-width:640px;max-height:88vh;margin:auto auto 0;border-radius:16px 16px 0 0;background:var(--card);color:var(--ink);box-shadow:0 -6px 30px rgba(0,0,0,.25)}
 dialog.sheet[open]{display:flex;flex-direction:column}
+@media (prefers-reduced-motion:no-preference){dialog.sheet.nudge{animation:nudge .32s ease}}
+@keyframes nudge{0%,100%{translate:0}25%{translate:-6px}75%{translate:6px}}
 dialog.sheet::backdrop{background:rgba(10,15,20,.55)}
 @media (min-width:700px){dialog.sheet{margin:auto;border-radius:14px;max-height:84vh}}
 @media (prefers-reduced-motion:no-preference){dialog.sheet[open]{animation:up .2s ease-out}}
@@ -331,7 +333,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '12 ธ.ค. 69 · แก้ PDF โน้ตบุ๊ก';
+const APP_VERSION = '15 ธ.ค. 69 · หน้าต่างแก้ไขไม่ปิดเอง';
 /* ================================= */
 
 const RES = [
@@ -798,9 +800,36 @@ function openSheet(head, body, foot, pdfName){
     <div class="sh-b">${body}</div>${foot ? `<div class="sh-f">${foot}</div>` : ''}`;
   if (!sheet.open) { try { sheet.showModal(); } catch(e){ sheet.setAttribute('open',''); } }
   sheet.querySelector('.sh-b').scrollTop = 0;
+  // หน้าต่างแก้ไข (ฟอร์มในเมนูตั้งค่า) ปิดได้เฉพาะปุ่ม ✕ / บันทึก ไม่ปิดเมื่อคลิกหรือแตะนอกกรอบ
+  S.sheetForm = !!sheet.querySelector('form.form'); S.sheetDirty = false;
 }
-function closeSheet(){ S.sheetItem = null; if (sheet.open) sheet.close(); }
-sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+function closeSheet(){ S.sheetItem = null; S.sheetForm = false; S.sheetDirty = false; if (sheet.open) sheet.close(); }
+function requestCloseSheet(){
+  if (S.sheetForm && S.sheetDirty && !confirm('ยังไม่ได้บันทึก ต้องการปิดและทิ้งสิ่งที่แก้ไว้หรือไม่?')) return;
+  closeSheet();
+}
+function nudgeSheet(){
+  sheet.classList.remove('nudge'); void sheet.offsetWidth; sheet.classList.add('nudge');
+  toast('กด "บันทึก" เพื่อเก็บข้อมูล หรือ ✕ เพื่อปิด');
+}
+const markDirty = () => { if (S.sheetForm) S.sheetDirty = true; };
+sheet.addEventListener('input', markDirty);
+sheet.addEventListener('change', markDirty);
+// ปิดจากพื้นหลังเฉพาะเมื่อกดและปล่อยบนพื้นหลังทั้งคู่ (ลากเลือกข้อความแล้วปล่อยนอกกรอบจะไม่ปิด)
+let sheetDownOnBackdrop = false;
+sheet.addEventListener('pointerdown', e => { sheetDownOnBackdrop = e.target === sheet; });
+sheet.addEventListener('click', e => {
+  if (e.target !== sheet) return;
+  const fromBackdrop = sheetDownOnBackdrop; sheetDownOnBackdrop = false;
+  if (!fromBackdrop) return;
+  if (S.sheetForm) { nudgeSheet(); return; }
+  closeSheet();
+});
+sheet.addEventListener('cancel', e => {   // ปุ่ม Esc
+  if (!S.sheetForm) return;
+  e.preventDefault();
+  requestCloseSheet();
+});
 sheet.addEventListener('close', () => { S.sheetItem = null; });
 
 function itemSheet(id){
@@ -1472,7 +1501,7 @@ document.addEventListener('click', async e => {
   if (t.dataset.sortstage){ S.setStage = t.dataset.sortstage; S.setTab = 'items'; S.setQuery = ''; openSettings('stage'); return; }
   if (S.suppressClick && t.closest('#dragList')) { e.preventDefault(); return; }   // เพิ่งลากเสร็จ ไม่ต้องเปิดฟอร์ม
   const d = t.dataset;
-  if (d.close){ closeSheet(); return; }
+  if (d.close){ requestCloseSheet(); return; }
   if (d.pdf){ exportSheetPdf(t); return; }
   if (d.fdel){
     const [id, fid] = d.fdel.split('|'); const f = filesOf(S.results[id]).find(x => x.id === fid);

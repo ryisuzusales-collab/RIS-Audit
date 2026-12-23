@@ -249,6 +249,12 @@ table.sub tfoot td{font-weight:600;border-bottom:0}
 .drag-ghost .adm-item{border-bottom:0}
 .drag-ph{border:2px dashed var(--brand);border-radius:8px;margin:4px 0;background:var(--fail-bg)}
 .drag-hint{font-size:12.5px;color:var(--muted);margin-top:6px}
+.grp-row{color:var(--ink);font-size:14.5px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:6px 6px;margin:14px -4px 2px;flex-wrap:wrap}
+#stageDrag .grp-row:first-child{margin-top:8px}
+.grp-row .tt{font-weight:700;flex:1 1 90px;min-width:0}
+@media (max-width:480px){.grp-row .gcount{display:none}.grp-row{flex-wrap:nowrap}}
+.grp-row .gcount{font-weight:400}
+.grp-row .linkbtn{padding:2px 4px}
 .adm-item[role=button]{cursor:pointer}
 .mv{flex:none;display:flex;flex-direction:column;gap:3px;align-self:center}
 .adm-topic .mv{flex-direction:row}
@@ -333,7 +339,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '15 ธ.ค. 69 · หน้าต่างแก้ไขไม่ปิดเอง';
+const APP_VERSION = '23 ธ.ค. 69 · ย้ายกลุ่มและขั้นตอน';
 /* ================================= */
 
 const RES = [
@@ -499,7 +505,8 @@ function go(view, extra = {}){
   render(); window.scrollTo(0,0);
 }
 $('#backBtn').onclick = async () => {
-  if (orderPending) { clearTimeout(orderT); await flushOrder(); }   // บันทึกลำดับที่ค้างก่อนออก
+  if (orderPending) { clearTimeout(orderT); await flushOrder(); }
+  if (stageOrderPending) { clearTimeout(stageOrderT); await flushStageOrder(); }   // บันทึกลำดับที่ค้างก่อนออก
   if (S.view === 'rgroup') { go('report'); return; }
   if (S.view === 'stage' || S.view === 'report') go('round', {openItem:null});
   else if (S.view === 'round') { refreshRounds(); go('home'); }
@@ -1069,6 +1076,8 @@ function renderAdmList(){
  * ลากข้อ = ย้ายข้อเดียว (วางใต้หัวข้อไหนก็เปลี่ยนเป็นหัวข้อนั้น) · ลากหัวข้อ = ย้ายทั้งหัวข้อพร้อมข้อข้างใต้
  */
 const DRAG = {hold:null, start:null, active:null};
+const rowKey = x => x.dataset.edit || x.dataset.editstage || ('T:' + (x.dataset.topic ?? x.dataset.group ?? ''));
+const DRAG_LISTS = '#dragList > .adm-item, #dragList > .adm-topic, #stageDrag > .adm-item, #stageDrag > .adm-topic';
 function dragBlock(el){
   if (!el.classList.contains('adm-topic')) return [el];
   const out = [el]; let n = el.nextElementSibling;
@@ -1076,9 +1085,10 @@ function dragBlock(el){
   return out;
 }
 document.addEventListener('pointerdown', e => {
-  if (S.view !== 'settings' || S.setQuery.trim()) return;
-  if (e.target.closest('.mv')) return;
-  const el = e.target.closest('#dragList > .adm-item, #dragList > .adm-topic'); if (!el) return;
+  if (S.view !== 'settings') return;
+  if (e.target.closest('.mv, .linkbtn')) return;
+  const el = e.target.closest(DRAG_LISTS); if (!el) return;
+  if (el.parentElement.id === 'dragList' && S.setQuery.trim()) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const onGrip = !!e.target.closest('.grip');
   if (e.pointerType !== 'mouse' && !onGrip) return;          // จอสัมผัส: ลากที่ ⠿ เท่านั้น เพื่อให้เลื่อนหน้าได้ตามปกติ
@@ -1097,22 +1107,23 @@ document.addEventListener('pointercancel', () => { if (DRAG.hold){ clearTimeout(
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && DRAG.active) endDrag(true); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('tr[data-rgroup]')) { go('rgroup', {rgroup: e.target.dataset.rgroup}); return; } });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#dragList [data-edit]')) { e.preventDefault(); itemForm(e.target.dataset.edit); } });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('#stageDrag [data-editstage]')) { e.preventDefault(); stageForm(e.target.dataset.editstage); } });
 
 function beginDrag(e){
   DRAG.hold = null;
   const el = DRAG.start?.el; if (!el || !el.isConnected) return;
-  const list = $('#dragList');
+  const list = el.parentElement;
   const block = dragBlock(el);
   const r0 = block[0].getBoundingClientRect(), r1 = block[block.length - 1].getBoundingClientRect();
   const ghost = document.createElement('div'); ghost.className = 'drag-ghost';
   ghost.style.width = list.getBoundingClientRect().width + 'px';
   block.slice(0, 4).forEach(b => ghost.appendChild(b.cloneNode(true)));
-  if (block.length > 4) ghost.insertAdjacentHTML('beforeend', `<div class="small muted" style="padding:6px 0">และอีก ${block.length - 4} ข้อ</div>`);
+  if (block.length > 4) ghost.insertAdjacentHTML('beforeend', `<div class="small muted" style="padding:6px 0">และอีก ${block.length - 4} ${list.id === 'stageDrag' ? 'ขั้นตอน' : 'ข้อ'}</div>`);
   document.body.appendChild(ghost);
   const ph = document.createElement('div'); ph.className = 'drag-ph';
   ph.style.height = Math.min(r1.bottom - r0.top, 160) + 'px';
   list.insertBefore(ph, block[0]);
-  const order0 = [...list.children].filter(x => x !== ph).map(x => x.dataset.edit || 'T:' + x.dataset.topic).join('|');
+  const order0 = [...list.children].filter(x => x !== ph).map(rowKey).join('|');
   block.forEach(b => b.style.display = 'none');
   document.body.classList.add('drag-on');
   DRAG.active = {el, block, ghost, ph, list, dy: DRAG.start.y - r0.top, isTopic: el.classList.contains('adm-topic'), order0, lastY: DRAG.start.y};
@@ -1152,15 +1163,16 @@ function endDrag(cancel){
   a.block.forEach(b => b.style.display = '');
   S.suppressClick = true; setTimeout(() => { S.suppressClick = false; }, 80);
   if (cancel) return;
-  const order1 = [...a.list.children].map(x => x.dataset.edit || 'T:' + x.dataset.topic).join('|');
+  const order1 = [...a.list.children].map(rowKey).join('|');
   if (order1 === a.order0) return;
-  saveOrder(a.list, null, false, true);
+  if (a.list.id === 'stageDrag') saveStageOrder(a.list, null, false, true);
+  else saveOrder(a.list, null, false, true);
 }
 /* ปุ่ม ▲ ▼: เลื่อนข้อทีละตำแหน่ง (ข้ามหัวข้อได้) หรือเลื่อนทั้งหัวข้อสลับกับหัวข้อข้างเคียง */
 function moveOne(el, dir){
-  const list = $('#dragList'); if (!el || !list) return;
+  const list = el?.parentElement; if (!el || !list) return;
   const isTopic = el.classList.contains('adm-topic');
-  const key = el.dataset.edit || el.dataset.topic;
+  const key = el.dataset.edit || el.dataset.editstage || el.dataset.topic || el.dataset.group;
   if (isTopic) {
     const block = dragBlock(el);
     if (dir === 'up') {
@@ -1182,7 +1194,37 @@ function moveOne(el, dir){
     if (!n) return toast('อยู่ล่างสุดแล้ว');
     list.insertBefore(el, n.nextElementSibling); // ถ้า n เป็นหัวข้อ ข้อนี้จะไปเป็นข้อแรกของหัวข้อถัดไป
   }
-  saveOrder(list, key, isTopic);
+  if (list.id === 'stageDrag') saveStageOrder(list, key, isTopic);
+  else saveOrder(list, key, isTopic);
+}
+
+/* จัดลำดับกลุ่มและขั้นตอน (แท็บ "ขั้นตอน") — ลากขั้นตอนไปไว้ใต้กลุ่มอื่น = ย้ายกลุ่ม */
+let stageOrderT = null, stageOrderPending = null;
+function saveStageOrder(list, focusKey, isGroup, immediate){
+  const groups = []; let cur = null;
+  [...list.children].forEach(c => {
+    if (c.dataset.group) { cur = {code: c.dataset.group, stages: []}; groups.push(cur); }
+    else if (c.dataset.editstage && cur) cur.stages.push(c.dataset.editstage);
+  });
+  const gmap = Object.fromEntries(adm().groups.map(g => [g.code, g])), smap = {};
+  adm().groups.forEach(g => g.stages.forEach(st => { smap[st.code] = st; }));
+  S.admin.groups = groups.map(g => ({...gmap[g.code], stages: g.stages.map(c => ({...smap[c]}))}));
+  const s2g = {}; groups.forEach(g => g.stages.forEach(c => { s2g[c] = g.code; }));
+  adm().items.forEach(i => { if (s2g[i.stage]) i.group = s2g[i.stage]; });
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+  if (focusKey) {
+    const sel = isGroup ? `.adm-topic[data-group="${CSS.escape(focusKey)}"]` : `.adm-item[data-editstage="${CSS.escape(focusKey)}"]`;
+    const el = document.querySelector('#stageDrag ' + sel);
+    if (el) { el.classList.add('flash'); const r = el.getBoundingClientRect(); if (r.top < 60 || r.bottom > innerHeight - 20) el.scrollIntoView({block:'center'}); }
+  }
+  stageOrderPending = {groups};
+  clearTimeout(stageOrderT);
+  stageOrderT = setTimeout(flushStageOrder, immediate ? 0 : 700);
+}
+async function flushStageOrder(){
+  const data = stageOrderPending; stageOrderPending = null; if (!data) return;
+  try { await apiPost('reorderGroups', {data}); toast('บันทึกลำดับแล้ว'); }
+  catch (e){ toast(e.message); try { await loadAdmin(); } catch(err){} render(); }
 }
 
 let orderT = null, orderPending = null;
@@ -1281,13 +1323,18 @@ function readItemForm(){
 }
 
 function vSetStages(){
-  const g = adm().groups.map(g => `<section class="group"><div class="group-h"><b>${esc(g.name)}</b>
-      <button class="linkbtn" data-editgroup="${g.code}">แก้ชื่อกลุ่ม</button></div>
-    <div class="adm-list">${g.stages.map(s => { const n = adm().items.filter(i => i.stage === s.code && i.active).length;
-      return `<button class="adm-item" data-editstage="${s.code}"><span class="risk un">${n}</span><span><span>${esc(s.name)}</span><span class="k">${esc(s.desc || 'ยังไม่มีคำอธิบาย')}</span></span></button>`; }).join('') || '<div class="empty" style="padding:16px">ยังไม่มีขั้นตอน</div>'}</div>
-    <div style="margin-top:8px"><button class="btn sm" data-addstage="${g.code}">+ เพิ่มขั้นตอนในกลุ่มนี้</button></div></section>`).join('');
-  return g + `<div style="margin-top:20px"><button class="btn" data-addgroup="1">+ เพิ่มกลุ่มใหม่</button></div>
-    <p class="note">ตัวเลขคือจำนวนข้อที่ใช้งานในขั้นตอนนั้น ลบขั้นตอนได้เมื่อไม่มีข้อตรวจเหลืออยู่</p>`;
+  const grip = '<span class="grip" aria-hidden="true" title="ลากเพื่อย้าย">⠿</span>';
+  const mv = `<span class="mv"><button type="button" data-mv="up" aria-label="เลื่อนขึ้น" title="เลื่อนขึ้น">▲</button><button type="button" data-mv="down" aria-label="เลื่อนลง" title="เลื่อนลง">▼</button></span>`;
+  const rows = adm().groups.map(g => `<div class="adm-topic grp-row" data-group="${esc(g.code)}">${grip}<span class="tt">${esc(g.name)}</span>
+      <span class="small muted gcount">${g.stages.length} ขั้นตอน</span>
+      <button class="linkbtn" data-editgroup="${esc(g.code)}">แก้ชื่อ</button><button class="linkbtn" data-addstage="${esc(g.code)}">+ ขั้นตอน</button>${mv}</div>` +
+    g.stages.map(s => { const n = adm().items.filter(i => i.stage === s.code && i.active).length;
+      return `<div class="adm-item" role="button" tabindex="0" data-editstage="${esc(s.code)}">${grip}<span class="risk un" title="จำนวนข้อที่ใช้งาน">${n}</span>
+        <span class="body"><span class="t1">${esc(s.name)}</span><span class="k">${esc(s.desc || 'ยังไม่มีคำอธิบาย')}</span></span>${mv}</div>`; }).join('')).join('');
+  return `<div class="drag-hint">กด ▲ ▼ หรือคลิกค้างแล้วลาก (มือถือ: ลากที่ ⠿) · ลากกลุ่ม = ย้ายทั้งกลุ่มพร้อมขั้นตอนข้างใต้ · ลากขั้นตอนไปไว้ใต้กลุ่มอื่น = ย้ายกลุ่ม</div>
+    <div class="adm-list" id="stageDrag">${rows}</div>
+    <div style="margin-top:14px"><button class="btn" data-addgroup="1">+ เพิ่มกลุ่มใหม่</button></div>
+    <p class="note">แตะขั้นตอนเพื่อแก้ชื่อ คำอธิบาย และรายงานที่ควรเตรียม · ตัวเลขคือจำนวนข้อที่ใช้งาน · ลบขั้นตอนได้เมื่อไม่มีข้อตรวจเหลืออยู่ · ย้ายแล้วผลตรวจเดิมยังอยู่ครบ</p>`;
 }
 function stageForm(code, group){
   const s = code ? admStage(code) : {name:'', desc:'', reports:[], group};
@@ -1453,7 +1500,7 @@ document.addEventListener('submit', async e => {
 });
 
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button, a, [data-edit], [data-rgroup]'); if (!t) return;
+  const t = e.target.closest('button, a, [data-edit], [data-editstage], [data-rgroup]'); if (!t) return;
   if (t.dataset.rgroup){ go('rgroup', {rgroup: t.dataset.rgroup}); return; }
   if (t.dataset.mv){ moveOne(t.closest('.adm-item, .adm-topic'), t.dataset.mv); return; }
   /* ตรวจรถ */
@@ -1499,7 +1546,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.sortstage){ S.setStage = t.dataset.sortstage; S.setTab = 'items'; S.setQuery = ''; openSettings('stage'); return; }
-  if (S.suppressClick && t.closest('#dragList')) { e.preventDefault(); return; }   // เพิ่งลากเสร็จ ไม่ต้องเปิดฟอร์ม
+  if (S.suppressClick && t.closest('#dragList, #stageDrag')) { e.preventDefault(); return; }   // เพิ่งลากเสร็จ ไม่ต้องเปิดฟอร์ม
   const d = t.dataset;
   if (d.close){ requestCloseSheet(); return; }
   if (d.pdf){ exportSheetPdf(t); return; }

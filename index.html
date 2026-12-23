@@ -339,7 +339,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '23 ธ.ค. 69 · ย้ายกลุ่มและขั้นตอน';
+const APP_VERSION = '23 ธ.ค. 69 · คะแนนทศนิยม 2 ตำแหน่ง';
 /* ================================= */
 
 const RES = [
@@ -403,11 +403,13 @@ async function apiPost(action, extra = {}, postOnly = false){
 
 /* ---------- derived helpers ---------- */
 const num = v => { const n = parseFloat(String(v ?? '').replace(/[^\d.]/g, '')); return isNaN(n) ? null : n; };
-const pct1 = (a, b) => b ? Math.round(a / b * 1000) / 10 : null;
-function cnt(r){ const n = num(r?.sample), k = num(r?.bad); return {n, k: k || 0, hasK: k !== null, p: n ? pct1(k || 0, n) : null}; }
+const f2 = x => (Math.round(x * 100) / 100).toFixed(2);          // ทศนิยม 2 ตำแหน่ง เช่น 83.33
+const pct1 = (a, b) => b ? f2(a / b * 100) : null;
+function cnt(r){ const n = num(r?.sample), k = num(r?.bad), na = r?.result === 'ไม่เกี่ยวข้อง'; return {n, k: k || 0, hasK: k !== null, na, p: n && !na ? pct1(k || 0, n) : null}; }
 function cntText(r){
   const c = cnt(r);
   if (c.n === null && !c.hasK) return '';
+  if (c.na) return '<span class="muted">ไม่เกี่ยวข้อง ไม่นำมาคิด %</span>';
   if (c.n !== null && c.k > c.n) return '<span class="need">ไม่ผ่านมากกว่าที่ตรวจ</span>';
   const warn = r?.result === 'ผ่าน' && c.k > 0 ? ' <span class="need">มีรายการไม่ผ่าน แต่ผลเป็น "ผ่าน"</span>' : '';
   return (c.p !== null ? `ไม่ผ่าน <b>${c.p}%</b>` : '') + warn;
@@ -429,8 +431,9 @@ function tally(list){
     else if (r === 'ไม่ผ่าน'){ t.fail++; if (i.level === 'มาก') t.highFail++; } });
   return t;
 }
-const score = t => t.w ? Math.round(t.wGot / t.w * 100) : null;
+const score = t => t.w ? f2(t.wGot / t.w * 100) : null;   // ไม่นับข้อที่ไม่เกี่ยวข้อง
 const pct = n => n === null ? '–' : n + '%';
+const naNote = t => t.na ? ` (ไม่นับไม่เกี่ยวข้อง ${t.na} ข้อ)` : '';
 function progBar(t){
   const w = n => t.total ? (n / t.total * 100) + '%' : '0';
   return `<div class="prog" role="img" aria-label="ตรวจแล้ว ${t.done} จาก ${t.total}"><i class="p" style="width:${w(t.pass)}"></i><i class="o" style="width:${w(t.obs)}"></i><i class="x" style="width:${w(t.fail)}"></i><i class="n" style="width:${w(t.na)}"></i></div>`;
@@ -585,7 +588,7 @@ function vOverview(){
   const rows = d.branches.map(b => {
     const r = latest[b]; if (!r) return `<tr><td>${esc(b)}</td><td colspan="5" class="muted">ยังไม่เคยตรวจ</td></tr>`;
     const t = {...r.stats, total:r.total}; const sc = score(t);
-    return `<tr><td><a href="#" data-round="${esc(r.round_id)}">${esc(b)}</a></td><td>${thDate(r.date)}</td><td class="n">${Math.round(t.done/t.total*100)}%</td>
+    return `<tr><td><a href="#" data-round="${esc(r.round_id)}">${esc(b)}</a></td><td>${thDate(r.date)}</td><td class="n">${t.total ? f2(t.done / t.total * 100) : '0.00'}%</td>
       <td class="n">${pct(sc)}</td><td class="n" style="color:var(--fail)">${t.fail}</td><td class="n">${t.highFail ? `<span class="tag hi">${t.highFail}</span>` : '0'}</td></tr>`;
   }).join('');
   return `<p class="small muted">ใช้รอบตรวจล่าสุดของแต่ละสาขา คะแนนถ่วงน้ำหนักตามคะแนนความเสี่ยง <button class="linkbtn" data-howscore="1">คิดอย่างไร</button></p>
@@ -705,7 +708,7 @@ function vReport(){
     <button class="btn sm primary" data-rgroup="ALL">รายงานฉบับเต็ม (สรุปทุกจุด)</button></div>
   <h2>สาขา${esc(S.round.branch)} ตรวจวันที่ ${thDate(S.round.date)}</h2>
   <p class="small muted">ผู้ตรวจ: ${auditors.map(esc).join(', ') || '–'}</p>
-  <div class="panel row" style="justify-content:space-between"><div><div class="score-big">${pct(sc)}</div><div class="small muted">คะแนนการควบคุม (ถ่วงน้ำหนักความเสี่ยง)</div></div>
+  <div class="panel row" style="justify-content:space-between"><div><div class="score-big">${pct(sc)}</div><div class="small muted">คะแนนการควบคุม (ถ่วงน้ำหนักความเสี่ยง)${naNote(all)}</div></div>
     <div style="flex:1;min-width:160px">${progBar(all)}<div class="small muted">ตรวจแล้ว ${all.done} จาก ${all.total} ข้อ</div></div></div>
   <div class="kpi"><div><b style="color:var(--pass)">${all.pass}</b>ผ่าน</div><div><b style="color:var(--obs)">${all.obs}</b>ข้อสังเกต</div><div><b style="color:var(--fail)">${all.fail}</b>ไม่ผ่าน</div><div><b>${all.highFail}</b>เสี่ยงมาก ไม่ผ่าน</div></div>
   <p class="small muted noprint">ข้อที่คะแนนความเสี่ยงสูงมีน้ำหนักมากกว่า ผ่านได้เต็ม ข้อสังเกตได้ครึ่ง ไม่ผ่านได้ 0 <button class="linkbtn" data-howscore="1">ดูวิธีคิด</button></p>
@@ -773,7 +776,7 @@ function stageCard(code, no){
     return `<tr><td class="n">${k + 1}</td><td>${esc(i.text)}</td><td>${r.result ? `<span class="rs ${RC[r.result]}">${esc(r.result)}</span>` : '<span class="muted">–</span>'}</td>
       <td class="n">${c.n ?? '–'}</td><td class="n">${c.hasK ? c.k : '–'}</td><td class="n">${c.p !== null ? c.p + '%' : '–'}</td></tr>`; }).join('');
   return `<section class="stg"><div class="stg-h"><div><span class="stg-no">จุดที่ ${no}</span><b>${esc(st.name)}</b></div><span class="pill ${stCls}">${stTxt}</span></div>
-    <div class="stg-k">หัวข้อย่อย ${list.length} · ตรวจแล้ว ${t.done} · ผ่าน ${t.pass} · ข้อสังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${sc !== null ? ` · คะแนน ${sc}%` : ''}
+    <div class="stg-k">หัวข้อย่อย ${list.length} · ตรวจแล้ว ${t.done} · ผ่าน ${t.pass} · ข้อสังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${t.na ? ` · ไม่เกี่ยวข้อง ${t.na}` : ''}${sc !== null ? ` · คะแนน ${sc}%${naNote(t)}` : ''}
       ${ss.n ? `<br>ตัวอย่างที่ตรวจ ${ss.n} รายการ · ไม่ผ่าน ${ss.k} รายการ (${ss.p}%)` : ''}</div>
     ${sum}
     <div class="tbl" style="margin-top:10px"><table class="t sub"><thead><tr><th class="n">#</th><th>หัวข้อย่อย</th><th>ผล</th><th class="n">ตรวจ</th><th class="n">ไม่ผ่าน</th><th class="n">%</th></tr></thead>
@@ -792,7 +795,7 @@ function vReportGroup(code){
     const cnts = {pass:0, obs:0, fail:0, un:0}; stages.forEach(s => cnts[stageStatus(tally(itemsOfStage(s.code)))[1]]++);
     html += `<section class="grp"><h2 style="margin-bottom:6px">${esc(g.name)}</h2>
       <div class="panel sumline">ตรวจ <b>${stages.length}</b> จุด: ไม่พบจุดเสี่ยง <b class="p">${cnts.pass}</b> · มีข้อสังเกต <b class="o">${cnts.obs}</b> · พบจุดไม่ผ่าน <b class="x">${cnts.fail}</b>${cnts.un ? ` · ยังไม่ตรวจ ${cnts.un}` : ''}
-        <br>หัวข้อย่อย ${t.total} · ตรวจแล้ว ${t.done} · ผ่าน ${t.pass} · ข้อสังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${sc !== null ? ` · คะแนน <b>${sc}%</b>` : ''}
+        <br>หัวข้อย่อย ${t.total} · ตรวจแล้ว ${t.done} · ผ่าน ${t.pass} · ข้อสังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${t.na ? ` · ไม่เกี่ยวข้อง ${t.na}` : ''}${sc !== null ? ` · คะแนน <b>${sc}%</b>${naNote(t)}` : ''}
         ${ss.n ? `<br>ตัวอย่างที่ตรวจรวม ${ss.n} รายการ · ไม่ผ่าน ${ss.k} (${ss.p}%)` : ''}</div>
       ${stages.map((s, k) => stageCard(s.code, k + 1)).join('')}</section>`;
   });

@@ -232,16 +232,28 @@ table.sub tfoot td{font-weight:600;border-bottom:0}
 .carchip{display:inline-block;margin-top:8px;border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:500;color:var(--ink)}
 .carchip.late{border-color:var(--fail);color:var(--fail)} .carchip.closed{color:var(--pass)}
 .car-meta{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 10px}
-.car-meta td{border:1px solid #D5DCE3;padding:5px 8px}
-.car-meta td:nth-child(odd){background:#F6F8FA;color:#5B6876;width:16%;white-space:nowrap}
+.car-meta td{border:1px solid var(--line);padding:5px 8px}
+.car-meta td:nth-child(odd){background:var(--soft);color:var(--muted);width:16%;white-space:nowrap}
 .car-sec{margin-top:10px;break-inside:avoid}
 .car-sec h4{margin:0 0 4px;font-size:13.5px;line-height:1.5}
 .who-for{font-weight:400;color:var(--muted)}
 .lbl-note{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .car-lbl{line-height:1.5;color:var(--ink);font-weight:500}
-.car-box{border:1px solid #D5DCE3;border-radius:6px;padding:8px 10px;min-height:46px;font-size:13.5px}
+.car-box{border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:46px;font-size:13.5px}
 .car-sign{width:100%;margin-top:28px;border-collapse:collapse;font-size:12.5px;text-align:center;break-inside:avoid}
 .car-sign td{width:33%;padding:6px;vertical-align:top;line-height:1.9}
+.linkbox{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:10px;background:var(--soft)}
+.btn.line{background:#06C755;border-color:#06C755;color:#fff;text-decoration:none}
+.lockmsg{margin-top:10px;font-size:13px;background:var(--obs-bg);color:var(--ink);border-radius:8px;padding:7px 10px}
+.signbox{margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.signbox img{display:block;max-width:240px;height:auto;background:#fff;border-radius:6px;margin:4px 0}
+.signpad{display:block;width:100%;height:170px;border:1.5px dashed var(--line);border-radius:10px;background:#fff;touch-action:none;cursor:crosshair}
+.pubform{margin-top:10px}
+.pubform .car-sec h4{font-size:14px}
+.pubmeta td:nth-child(1){width:30%}
+.pubbtns{display:grid;gap:8px;margin:14px 0 20px}
+.note.ok{background:var(--pass-bg);color:var(--pass);font-weight:500}
+.sign-img{height:46px;width:auto;margin:2px 0}
 .find{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;break-inside:avoid}
 .find .h{display:flex;gap:10px;align-items:flex-start}
 .find .h b{flex:1}
@@ -358,7 +370,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '23 ธ.ค. 69 · ใบ CAR (หัวข้อใหม่)';
+const APP_VERSION = '23 ธ.ค. 69 · ส่งใบ CAR ให้สาขาลงนาม';
 /* ================================= */
 
 const RES = [
@@ -548,6 +560,8 @@ function render(){
   $('#bottom').classList.add('hide'); back.classList.toggle('hide', !['round','stage','report','settings','rgroup','cars'].includes(S.view));
   $('#gearBtn').classList.toggle('hide', S.view !== 'home');
   updateSync();
+  if (S.view === 'auditee') { title.innerHTML = 'RIS Internal Audit<small>ใบ CAR สำหรับผู้รับการตรวจ</small>'; $('#syncBtn').classList.add('hide');
+    app.innerHTML = vAuditee(); initSignPad(); return; }
   if (S.view === 'login') { title.innerHTML = 'RIS Internal Audit'; app.innerHTML = vLogin(); return; }
   if (S.view === 'settings') { title.innerHTML = 'ตั้งค่า<small>สิ่งที่ต้องตรวจ ขั้นตอน และสาขา</small>'; app.innerHTML = vSettings() + `<div class="ver">เวอร์ชัน ${APP_VERSION}</div>`; renderAdmList(); return; }
   if (S.view === 'home') { title.innerHTML = `RIS Internal Audit<small>${esc(S.cfg.user)}</small>`; app.innerHTML = vHome() + `<div class="ver">เวอร์ชัน ${APP_VERSION}</div>`; return; }
@@ -1003,7 +1017,7 @@ function carCard(c, withRound){
   return `<button class="carcard" data-car="${esc(c.car_id)}">
     <div class="cc-h"><b>${esc(carShortNo(c))}</b><span class="carpill ${carCls(c)}">${esc(carStatusText(c))}</span></div>
     ${withRound ? `<div class="small muted">สาขา${esc(c.branch)} · รอบตรวจ ${thDate(String(c.round_id).slice(0,4) + '-' + String(c.round_id).slice(4,6) + '-' + String(c.round_id).slice(6,8))}</div>` : ''}
-    <div class="cc-t">${esc(carTitle(c))}</div>
+    <div class="cc-t">${esc(carTitle(c))}${c.signed_at ? ' <span class="tag done">✍️ สาขาลงนามแล้ว</span>' : ''}</div>
     <div class="small muted">${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}${it ? ' · ' + esc(stageName(it.stage)) : ''}${c.owner ? ' · ผู้รับผิดชอบ: ' + esc(c.owner) : ' · <span class="need">ยังไม่ระบุผู้รับผิดชอบ</span>'}${c.due ? ' · กำหนด ' + thDate(c.due) : ''}</div>
   </button>`;
 }
@@ -1043,14 +1057,20 @@ function carForm(id){
   S.carEdit = id;
   const it = c.item_id && itemById(c.item_id);
   const r = S.round && S.round.round_id === c.round_id ? S.results[c.item_id] : null;
-  const ta = (fid, label, v, ph, h) => `<label class="f car-lbl" for="${fid}">${label}</label><textarea class="t" id="${fid}" style="min-height:${h || 70}px" placeholder="${esc(ph || '')}">${esc(v)}</textarea>`;
+  const signed = !!c.signed_at;
+  const ta = (fid, label, v, ph, h, ro) => `<label class="f car-lbl" for="${fid}">${label}</label><textarea class="t" id="${fid}" style="min-height:${h || 70}px" placeholder="${esc(ph || '')}"${ro ? ' readonly' : ''}>${esc(v)}</textarea>`;
   const body = `<form class="form" id="carForm">
     <div class="small muted" style="margin-top:10px">${esc(c.car_no)} · สาขา${esc(c.branch)} · ที่มา: ${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}${it ? ' · ' + esc(stageName(it.stage)) : ''}</div>
+    ${carOpen(c) ? `<div class="linkbox"><button type="button" class="btn sm" data-carlink="1">🔗 ส่งให้สาขากรอกข้อ 2–4 และลงนาม</button><div id="carLinkBox"></div></div>` : ''}
     ${r && filesOf(r).length ? `<div class="fthumbs">${filesHtml(r, c.item_id, false)}</div>` : ''}
     ${ta('cFinding', '1. ปัญหาที่พบ', c.finding, 'ระบุสิ่งที่พบ หลักฐาน และจำนวน', 90)}
-    ${ta('cRoot', carLbl('root'), c.root_cause, 'ถาม "ทำไม" ซ้ำจนเจอต้นเหตุ เช่น ไม่มีขั้นตอนตรวจสอบก่อนรับเงิน')}
-    ${ta('cCorr', carLbl('corr'), c.correction, 'แก้สิ่งที่เกิดขึ้นแล้ว เช่น เรียกเงินคืนเข้าบัญชีบริษัท')}
-    ${ta('cAct', carLbl('act'), c.action, it && it.action ? 'แนวทางจาก RIS: ' + it.action : 'เช่น ออกระเบียบ ปรับขั้นตอน อบรมพนักงาน')}
+    ${signed ? '<div class="lockmsg">🔒 สาขาลงนามข้อ 2–4 แล้ว แก้ไม่ได้ ถ้าต้องแก้ให้กด "ขอให้สาขาแก้ไขใหม่" ด้านล่าง</div>' : ''}
+    ${ta('cRoot', carLbl('root'), c.root_cause, 'ถาม "ทำไม" ซ้ำจนเจอต้นเหตุ เช่น ไม่มีขั้นตอนตรวจสอบก่อนรับเงิน', 0, signed)}
+    ${ta('cCorr', carLbl('corr'), c.correction, 'แก้สิ่งที่เกิดขึ้นแล้ว เช่น เรียกเงินคืนเข้าบัญชีบริษัท', 0, signed)}
+    ${ta('cAct', carLbl('act'), c.action, it && it.action ? 'แนวทางจาก RIS: ' + it.action : 'เช่น ออกระเบียบ ปรับขั้นตอน อบรมพนักงาน', 0, signed)}
+    <div class="signbox"><div class="small muted">ลายเซ็นผู้รับผิดชอบแก้ไข</div>
+      ${signed ? `<img src="${esc(c.sign_img)}" alt="ลายเซ็น"><div><b>${esc(c.signed_by)}</b> · ${thTime(c.signed_at)}</div>
+        <button type="button" class="btn sm" data-carunsign="1" style="margin-top:6px">ขอให้สาขาแก้ไขใหม่</button>` : '<div class="muted">ยังไม่ได้ลงนาม</div>'}</div>
     <div class="two">
       <div><label class="f" for="cOwner">ผู้รับผิดชอบ</label><input class="t" id="cOwner" value="${esc(c.owner)}" placeholder="ชื่อ / ตำแหน่ง"></div>
       <div><label class="f" for="cDue">กำหนดเสร็จ</label><input class="t" id="cDue" type="date" value="${esc(c.due)}"></div>
@@ -1069,25 +1089,136 @@ function carFormData(){
   return {car_id: S.carEdit, finding: $('#cFinding').value, root_cause: $('#cRoot').value, correction: $('#cCorr').value, action: $('#cAct').value,
     owner: $('#cOwner').value, due: $('#cDue').value, status: $('#cStatus').value, followup: $('#cFollow').value};
 }
+/* ---------- หน้าสาขากรอกใบ CAR (เปิดจากลิงก์ ?car=...&t=...) ---------- */
+const carLinkUrl = (id, token) => location.origin + location.pathname + '?car=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(token);
+async function apiPublic(action, params = {}, data){
+  const url = S.cfg.api || API_URL;
+  let r;
+  if (data) r = await fetch(url, {method: 'POST', body: JSON.stringify({action, ...params, data}), redirect: 'follow'});
+  else r = await fetch(url + '?' + new URLSearchParams({action, ...params}).toString(), {redirect: 'follow'});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'เซิร์ฟเวอร์ตอบกลับผิดพลาด');
+  return j.data;
+}
+async function startAuditee(car, t){
+  S.pub = {car, t, data: null, err: '', editing: false};
+  go('auditee');
+  try { S.pub.data = await apiPublic('carPublic', {car, t}); }
+  catch (e) { S.pub.err = e.message === 'Failed to fetch' ? 'เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่' : e.message; }
+  render();
+}
+const pubDraftKey = () => 'ris_cardraft_' + S.pub.car;
+function vAuditee(){
+  const P = S.pub;
+  if (P.err) return `<div class="panel" style="margin-top:16px"><b>เปิดใบ CAR ไม่ได้</b><p class="muted">${esc(P.err)}</p></div>`;
+  if (!P.data) return '<div class="empty">กำลังเปิดใบ CAR…</div>';
+  const c = P.data, locked = c.status === 'ปิดแล้ว' || c.status === 'ยกเลิก', signed = !!c.signed_at;
+  const editing = !locked && (!signed || P.editing);
+  const draft = LS.get(pubDraftKey(), null) || {};
+  const val = k => editing && draft[k] != null ? draft[k] : (c[k] || '');
+  const rd = String(c.round_id);
+  const box = v => `<div class="car-box">${v ? esc(v).replace(/\n/g, '<br>') : '<span class="muted">–</span>'}</div>`;
+  const field = (k, id, lbl, ph) => editing
+    ? `<label class="f car-lbl" for="${id}">${lbl}</label><textarea class="t" id="${id}" data-pub="${k}" style="min-height:96px" placeholder="${esc(ph)}">${esc(val(k))}</textarea>`
+    : `<div class="car-sec"><h4>${lbl}</h4>${box(c[k])}</div>`;
+  return `<div class="panel" style="margin-top:14px">
+      <div class="small muted">ใบขอให้แก้ไข (Corrective Action Request)</div>
+      <h2 style="margin:2px 0 8px">${esc(c.car_no)}</h2>
+      <table class="car-meta pubmeta">
+        <tr><td>สาขา</td><td>${esc(c.branch)}</td></tr>
+        <tr><td>รอบตรวจ</td><td>${thDate(rd.slice(0,4) + '-' + rd.slice(4,6) + '-' + rd.slice(6,8))}</td></tr>
+        ${c.stage_name ? `<tr><td>ขั้นตอน</td><td>${esc(c.stage_name)}</td></tr>` : ''}
+        ${c.item_text ? `<tr><td>เรื่องที่ตรวจ</td><td>${esc(c.item_text)}</td></tr>` : ''}
+        <tr><td>ผู้รับผิดชอบ</td><td>${esc(c.owner || '–')}</td></tr>
+        <tr><td>กำหนดเสร็จ</td><td>${c.due ? thDate(c.due) : '–'}</td></tr>
+        <tr><td>สถานะ</td><td>${esc(c.status)}</td></tr>
+      </table>
+    </div>
+    ${editing ? '<p class="note">กรุณากรอก <b>ข้อ 2, 3 และ 4</b> แล้วลงนามผู้รับผิดชอบแก้ไข ส่วนอื่นผู้ตรวจเป็นผู้กรอก</p>'
+      : locked ? `<p class="note">ใบ CAR นี้${esc(c.status)} แก้ไขไม่ได้แล้ว</p>` : '<p class="note ok">ส่งเรียบร้อยแล้ว ผู้ตรวจจะติดตามผลการแก้ไข</p>'}
+    <div class="panel pubform">
+      <div class="car-sec"><h4>1. ปัญหาที่พบ</h4>${box(c.finding)}</div>
+      ${field('root_cause', 'pRoot', carLbl('root'), 'อธิบายต้นเหตุ เช่น ไม่มีขั้นตอนตรวจบัญชีปลายทางก่อนรับเงิน')}
+      ${field('correction', 'pCorr', carLbl('corr'), 'สิ่งที่แก้ไปแล้ว เช่น เรียกเงินคืนเข้าบัญชีบริษัท')}
+      ${field('action', 'pAct', carLbl('act'), 'ทำอย่างไรไม่ให้เกิดซ้ำ เช่น ออกระเบียบ อบรมพนักงาน ตรวจทุกสัปดาห์')}
+      <div class="car-sec"><h4>ผู้รับผิดชอบแก้ไข (ลงนาม)</h4>
+        ${editing ? `<label class="f" for="pSigner" style="margin-top:0">ชื่อ-นามสกุล / ตำแหน่ง</label>
+          <input class="t" id="pSigner" data-pub="signer" value="${esc(draft.signer != null ? draft.signer : (c.signed_by || ''))}" placeholder="เช่น สมชาย ใจดี หัวหน้าสำนักงาน">
+          <label class="f">เซ็นชื่อในกรอบ (ใช้นิ้วหรือเมาส์)</label>
+          <canvas id="signPad" class="signpad" aria-label="ช่องลงนาม"></canvas>
+          <div class="row" style="margin-top:6px;justify-content:space-between"><span class="small muted">ลงนาม ${thDate(today())}</span><button type="button" class="btn sm" data-signclear="1">ล้างลายเซ็น</button></div>`
+        : signed ? `<div class="signbox"><img src="${esc(c.sign_img)}" alt="ลายเซ็น"><div><b>${esc(c.signed_by)}</b> · ${thTime(c.signed_at)}</div></div>` : box('')}
+      </div>
+      ${c.followup ? `<div class="car-sec"><h4>${carLbl('fol')}</h4>${box(c.followup)}</div>` : ''}
+    </div>
+    <div class="pubbtns">
+      ${editing ? `<button class="btn primary block" data-pubsend="1">ส่งใบ CAR และลงนาม</button>` : ''}
+      ${!editing && !locked ? `<button class="btn block" data-pubedit="1">แก้ไขและลงนามใหม่</button>` : ''}
+      <button class="btn block" data-pubpdf="1">ดาวน์โหลด PDF</button>
+    </div>`;
+}
+function initSignPad(){
+  const cv = document.getElementById('signPad'); if (!cv) return;
+  const ratio = Math.max(1, window.devicePixelRatio || 1);
+  cv.width = Math.round(cv.clientWidth * ratio); cv.height = Math.round(cv.clientHeight * ratio);
+  const ctx = cv.getContext('2d'); ctx.scale(ratio, ratio);
+  ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#111'; ctx.fillStyle = '#111';
+  let drawing = false, last = null; S.pub.signed = false;
+  const pos = e => { const r = cv.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
+  cv.onpointerdown = e => { drawing = true; last = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, Math.PI * 2); ctx.fill(); S.pub.signed = true; e.preventDefault(); };
+  cv.onpointermove = e => { if (!drawing) return; const p = pos(e); ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; e.preventDefault(); };
+  cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
+}
+function signDataUrl(){
+  const cv = document.getElementById('signPad');
+  for (const w of [480, 360, 260]) {   // ย่อจนเล็กพอเก็บในชีต
+    const k = Math.min(1, w / cv.width), out = document.createElement('canvas');
+    out.width = Math.round(cv.width * k); out.height = Math.round(cv.height * k);
+    out.getContext('2d').drawImage(cv, 0, 0, out.width, out.height);
+    const url = out.toDataURL('image/png');
+    if (url.length < 45000) return url;
+  }
+  return '';
+}
+async function pubSend(btn){
+  const g = id => (document.getElementById(id)?.value || '').trim();
+  const data = {root_cause: g('pRoot'), correction: g('pCorr'), action: g('pAct'), signer: g('pSigner')};
+  if (!data.root_cause || !data.correction || !data.action) { toast('กรุณากรอกข้อ 2, 3 และ 4 ให้ครบ'); return; }
+  if (!data.signer) { toast('กรุณาใส่ชื่อผู้รับผิดชอบแก้ไข'); document.getElementById('pSigner').focus(); return; }
+  if (!S.pub.signed) { toast('กรุณาเซ็นชื่อในกรอบ'); return; }
+  data.sign_img = signDataUrl();
+  if (!data.sign_img) { toast('ลายเซ็นใหญ่เกินไป กดล้างแล้วเซ็นใหม่'); return; }
+  if (!confirm('ยืนยันส่งใบ CAR และลงนาม?')) return;
+  btn.disabled = true; btn.textContent = 'กำลังส่ง...';
+  try {
+    S.pub.data = await apiPublic('carSubmit', {car: S.pub.car, t: S.pub.t}, data);
+    S.pub.editing = false; try { localStorage.removeItem(pubDraftKey()); } catch (e) {}
+    render(); window.scrollTo(0, 0); toast('ส่งใบ CAR เรียบร้อยแล้ว');
+  } catch (e) { toast(e.message === 'Failed to fetch' ? 'ส่งไม่สำเร็จ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่' : e.message); btn.disabled = false; btn.textContent = 'ส่งใบ CAR และลงนาม'; }
+}
+
 function putCar(c){
   const up = L => { const k = L.findIndex(x => x.car_id === c.car_id); if (k >= 0) L[k] = c; else L.push(c); };
   if (S.round && S.round.round_id === c.round_id) up(S.cars);
   if (S.allCars) up(S.allCars);
 }
 function carDoc(c){
-  const it = c.item_id && itemById(c.item_id);
+  const it0 = c.item_id && S.data ? itemById(c.item_id) : null;
+  const it = c.item_text ? {text: c.item_text} : it0;
+  const stName = c.stage_name || (it0 ? stageName(it0.stage) : '');
   const blk = (t, v) => `<div class="car-sec"><h4>${t}</h4><div class="car-box">${v ? esc(v).replace(/\n/g, '<br>') : '&nbsp;'}</div></div>`;
   const doc = document.createElement('div'); doc.className = 'pdfdoc';
   doc.innerHTML = `<div class="pdf-top"><b>RIS Internal Audit</b><span>ใบขอให้แก้ไข (Corrective Action Request)</span></div>
     <table class="car-meta"><tr><td>เลขที่</td><td><b>${esc(c.car_no)}</b></td><td>สถานะ</td><td>${esc(c.status)}</td></tr>
       <tr><td>สาขา</td><td>${esc(c.branch)}</td><td>รอบตรวจ</td><td>${thDate(String(c.round_id).slice(0,4) + '-' + String(c.round_id).slice(4,6) + '-' + String(c.round_id).slice(6,8))}</td></tr>
-      <tr><td>ขั้นตอน</td><td>${it ? esc(stageName(it.stage)) : '–'}</td><td>ที่มา</td><td>${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}</td></tr>
+      <tr><td>ขั้นตอน</td><td>${stName ? esc(stName) : '–'}</td><td>ที่มา</td><td>${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}</td></tr>
       <tr><td>ผู้รับผิดชอบ</td><td>${esc(c.owner || '')}</td><td>กำหนดเสร็จ</td><td>${c.due ? thDate(c.due) : ''}</td></tr></table>
     ${it ? `<div class="car-sec"><h4>เรื่องที่ตรวจ</h4><div>${esc(it.text)}</div></div>` : ''}
     ${blk('1. ปัญหาที่พบ', c.finding)}${blk(carLbl('root'), c.root_cause)}${blk(carLbl('corr'), c.correction)}
     ${blk(carLbl('act'), c.action)}${blk(carLbl('fol'), c.followup)}
     <table class="car-sign"><tr><td>ผู้ตรวจ<br><br>....................................<br>วันที่ ......../......../........</td>
-      <td>ผู้รับผิดชอบแก้ไข<br><br>....................................<br>วันที่ ......../......../........</td>
+      <td>ผู้รับผิดชอบแก้ไข<br>${c.signed_at && c.sign_img ? `<img class="sign-img" src="${esc(c.sign_img)}" alt=""><br>(${esc(c.signed_by)})<br>วันที่ ${thDate(String(c.signed_at).slice(0, 10))}` : '<br>....................................<br>วันที่ ......../......../........'}</td>
       <td>ผู้อนุมัติ / ปิดใบ CAR<br><br>....................................<br>วันที่ ......../......../........</td></tr></table>`;
   return doc;
 }
@@ -1686,6 +1817,45 @@ document.addEventListener('click', async e => {
   if (t.dataset.rgroup){ go('rgroup', {rgroup: t.dataset.rgroup}); return; }
   /* ใบ CAR */
   if (t.dataset.gocars){ go('cars'); syncCars(false); return; }
+  /* หน้าสาขา */
+  if (t.dataset.signclear){ initSignPad(); return; }
+  if (t.dataset.pubsend){ pubSend(t); return; }
+  if (t.dataset.pubedit){ S.pub.editing = true; render(); return; }
+  if (t.dataset.pubpdf){
+    const g = id => document.getElementById(id)?.value;
+    const draft = S.pub.editing || !S.pub.data.signed_at ? {root_cause: g('pRoot') ?? S.pub.data.root_cause, correction: g('pCorr') ?? S.pub.data.correction, action: g('pAct') ?? S.pub.data.action} : {};
+    exportSheetPdf(t, carDoc(Object.assign({}, S.pub.data, draft)), S.pub.data.car_no);
+    return;
+  }
+  /* ทีม: ลิงก์ให้สาขา */
+  if (t.dataset.carlink || t.dataset.carregen){
+    if (t.dataset.carregen && !confirm('สร้างลิงก์ใหม่? ลิงก์เดิมที่ส่งไปแล้วจะใช้ไม่ได้')) return;
+    t.disabled = true;
+    try {
+      const c = findCar(S.carEdit), r = await api('carLink', {car_id: S.carEdit, regen: t.dataset.carregen ? '1' : ''});
+      const url = carLinkUrl(S.carEdit, r.token);
+      const msg = `ใบ CAR ${c.car_no} สาขา${c.branch}\nเรื่อง: ${carTitle(c)}\nกรุณากรอกข้อ 2–4 และลงนามผู้รับผิดชอบแก้ไขที่ลิงก์นี้\n${url}`;
+      $('#carLinkBox').innerHTML = `<input class="t" id="carLinkUrl" readonly value="${esc(url)}" style="margin-top:8px;font-size:13px">
+        <div class="row" style="margin-top:6px"><button type="button" class="btn sm" data-copylink="1">คัดลอกลิงก์</button>
+        <a class="btn sm line" href="https://line.me/R/msg/text/?${encodeURIComponent(msg)}" target="_blank" rel="noopener">ส่งทาง LINE</a>
+        <button type="button" class="btn sm" data-carregen="1">สร้างลิงก์ใหม่</button></div>
+        <p class="small muted" style="margin:4px 0 0">ผู้ที่มีลิงก์นี้เห็นเฉพาะใบนี้ และกรอกได้เฉพาะข้อ 2–4 กับลายเซ็น</p>`;
+    } catch (err){ toast(err.message); }
+    t.disabled = false;
+    return;
+  }
+  if (t.dataset.copylink){
+    const inp = $('#carLinkUrl');
+    try { await navigator.clipboard.writeText(inp.value); toast('คัดลอกลิงก์แล้ว'); }
+    catch (err){ inp.select(); document.execCommand && document.execCommand('copy'); toast('คัดลอกลิงก์แล้ว'); }
+    return;
+  }
+  if (t.dataset.carunsign){
+    if (!confirm('ล้างลายเซ็นและเปิดให้สาขาแก้ข้อ 2–4 ใหม่? สาขาใช้ลิงก์เดิมได้')) return;
+    try { const c = await api('carUnsign', {car_id: S.carEdit}); putCar(c); closeSheet(); render(); carForm(c.car_id); toast('เปิดให้สาขาแก้ไขใหม่แล้ว'); }
+    catch (err){ toast(err.message); }
+    return;
+  }
   if (t.dataset.synccar){ syncCars(false); return; }
   if (t.dataset.car){ carForm(t.dataset.car); return; }
   if (t.dataset.carf){ S.carFilter = t.dataset.carf; render(); return; }
@@ -1861,6 +2031,7 @@ document.addEventListener('change', e => {
 });
 let typeT = null;
 document.addEventListener('input', e => {
+  if (e.target.dataset.pub && S.pub){ const d = LS.get(pubDraftKey(), {}) || {}; d[e.target.dataset.pub] = e.target.value; LS.set(pubDraftKey(), d); return; }   // เก็บร่างไว้ ปิดหน้าไปก็ไม่หาย
   if (e.target.id === 'admQ'){ S.setQuery = e.target.value; renderAdmList(); return; }
   if (e.target.dataset.vplate){ const v = S.data.vehicles.find(x => x.vid === e.target.dataset.vplate); if (v) { v.plate = e.target.value.trim(); vSaveVehicle(v.vid, v.plate); }
     e.target.closest('tr').querySelectorAll('.vc').forEach(b => b.disabled = !e.target.value.trim());   // ไม่ re-render เพื่อไม่ให้การกดช่องถัดไปหาย
@@ -1878,6 +2049,8 @@ document.addEventListener('input', e => {
 
 /* ---------- boot ---------- */
 (function boot(){
+  const qp = new URLSearchParams(location.search);
+  if (qp.get('car') && qp.get('t')) { startAuditee(qp.get('car'), qp.get('t')); return; }   // ลิงก์ใบ CAR สำหรับสาขา
   if (/\bLine\//i.test(navigator.userAgent)){
     const u = new URL(location.href); u.searchParams.set('openExternalBrowser','1');
     $('#lineLink').href = u.toString(); $('#lineTip').classList.remove('hide');

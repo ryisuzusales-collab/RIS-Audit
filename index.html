@@ -370,7 +370,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '23 ธ.ค. 69 · ส่งใบ CAR ให้สาขาลงนาม';
+const APP_VERSION = '23 ธ.ค. 69 · ใบ CAR ลงนามแล้วล็อก';
 /* ================================= */
 
 const RES = [
@@ -1113,7 +1113,7 @@ function vAuditee(){
   if (P.err) return `<div class="panel" style="margin-top:16px"><b>เปิดใบ CAR ไม่ได้</b><p class="muted">${esc(P.err)}</p></div>`;
   if (!P.data) return '<div class="empty">กำลังเปิดใบ CAR…</div>';
   const c = P.data, locked = c.status === 'ปิดแล้ว' || c.status === 'ยกเลิก', signed = !!c.signed_at;
-  const editing = !locked && (!signed || P.editing);
+  const editing = !locked && !signed;   // ลงนามแล้วแก้ไม่ได้ จนกว่าผู้ตรวจกด "ขอให้สาขาแก้ไขใหม่"
   const draft = LS.get(pubDraftKey(), null) || {};
   const val = k => editing && draft[k] != null ? draft[k] : (c[k] || '');
   const rd = String(c.round_id);
@@ -1135,7 +1135,8 @@ function vAuditee(){
       </table>
     </div>
     ${editing ? '<p class="note">กรุณากรอก <b>ข้อ 2, 3 และ 4</b> แล้วลงนามผู้รับผิดชอบแก้ไข ส่วนอื่นผู้ตรวจเป็นผู้กรอก</p>'
-      : locked ? `<p class="note">ใบ CAR นี้${esc(c.status)} แก้ไขไม่ได้แล้ว</p>` : '<p class="note ok">ส่งเรียบร้อยแล้ว ผู้ตรวจจะติดตามผลการแก้ไข</p>'}
+      : locked ? `<p class="note">ใบ CAR นี้${esc(c.status)} แก้ไขไม่ได้แล้ว</p>`
+      : '<p class="note ok">ส่งและลงนามเรียบร้อยแล้ว ผู้ตรวจจะติดตามผลการแก้ไข<br><span style="font-weight:400">หากต้องแก้ข้อ 2–4 กรุณาติดต่อผู้ตรวจให้เปิดแก้ไขใหม่</span></p>'}
     <div class="panel pubform">
       <div class="car-sec"><h4>1. ปัญหาที่พบ</h4>${box(c.finding)}</div>
       ${field('root_cause', 'pRoot', carLbl('root'), 'อธิบายต้นเหตุ เช่น ไม่มีขั้นตอนตรวจบัญชีปลายทางก่อนรับเงิน')}
@@ -1153,7 +1154,6 @@ function vAuditee(){
     </div>
     <div class="pubbtns">
       ${editing ? `<button class="btn primary block" data-pubsend="1">ส่งใบ CAR และลงนาม</button>` : ''}
-      ${!editing && !locked ? `<button class="btn block" data-pubedit="1">แก้ไขและลงนามใหม่</button>` : ''}
       <button class="btn block" data-pubpdf="1">ดาวน์โหลด PDF</button>
     </div>`;
 }
@@ -1189,7 +1189,7 @@ async function pubSend(btn){
   if (!S.pub.signed) { toast('กรุณาเซ็นชื่อในกรอบ'); return; }
   data.sign_img = signDataUrl();
   if (!data.sign_img) { toast('ลายเซ็นใหญ่เกินไป กดล้างแล้วเซ็นใหม่'); return; }
-  if (!confirm('ยืนยันส่งใบ CAR และลงนาม?')) return;
+  if (!confirm('ยืนยันส่งใบ CAR และลงนาม?\nเมื่อส่งแล้วจะแก้ไขไม่ได้ จนกว่าผู้ตรวจจะเปิดให้แก้ไขใหม่')) return;
   btn.disabled = true; btn.textContent = 'กำลังส่ง...';
   try {
     S.pub.data = await apiPublic('carSubmit', {car: S.pub.car, t: S.pub.t}, data);
@@ -1820,10 +1820,9 @@ document.addEventListener('click', async e => {
   /* หน้าสาขา */
   if (t.dataset.signclear){ initSignPad(); return; }
   if (t.dataset.pubsend){ pubSend(t); return; }
-  if (t.dataset.pubedit){ S.pub.editing = true; render(); return; }
   if (t.dataset.pubpdf){
     const g = id => document.getElementById(id)?.value;
-    const draft = S.pub.editing || !S.pub.data.signed_at ? {root_cause: g('pRoot') ?? S.pub.data.root_cause, correction: g('pCorr') ?? S.pub.data.correction, action: g('pAct') ?? S.pub.data.action} : {};
+    const draft = !S.pub.data.signed_at ? {root_cause: g('pRoot') ?? S.pub.data.root_cause, correction: g('pCorr') ?? S.pub.data.correction, action: g('pAct') ?? S.pub.data.action} : {};
     exportSheetPdf(t, carDoc(Object.assign({}, S.pub.data, draft)), S.pub.data.car_no);
     return;
   }

@@ -158,9 +158,9 @@ dialog.sheet::backdrop{background:rgba(10,15,20,.55)}
 .sh-pdf{flex:none;height:34px;padding:0 12px;border-radius:99px;border:1px solid var(--brand);background:var(--card);color:var(--brand);font-weight:600;font-size:13px}
 .sh-pdf:disabled{opacity:.5}
 /* เอกสาร PDF: สีโทนสว่างเสมอ */
-.pdfhost{position:fixed;left:-10000px;top:0;width:760px}
+.pdfhost{position:fixed;left:-10000px;top:0;width:710px}
 .pdfdoc{--paper:#fff;--card:#fff;--ink:#18222E;--muted:#5B6876;--line:#D5DCE3;--soft:#F6F8FA;--brand:#B5121B;--pass:#1E7A4C;--obs:#A3650A;--fail:#B5121B;--na:#7A8591;
-  --pass-bg:#E6F3EC;--obs-bg:#FBF0DD;--fail-bg:#FBE7E8;--na-bg:#EEF0F2;background:#fff;color:#18222E;width:740px;padding:8px 6px;font-size:14px;line-height:1.6}
+  --pass-bg:#E6F3EC;--obs-bg:#FBF0DD;--fail-bg:#FBE7E8;--na-bg:#EEF0F2;background:#fff;color:#18222E;width:100%;max-width:710px;box-sizing:border-box;padding:8px 6px;font-size:14px;line-height:1.6}
 .pdf-top{display:flex;justify-content:space-between;gap:12px;border-bottom:2px solid #18222E;padding-bottom:6px;margin-bottom:10px;font-size:13px}
 .pdf-top b{font-size:14px;letter-spacing:.02em}
 .pdf-title small{display:block;color:#5B6876;font-size:12.5px}
@@ -223,6 +223,22 @@ table.sub th{font-size:12px;white-space:nowrap}
 table.sub tfoot td{font-weight:600;border-bottom:0}
 .rs{font-size:12px;font-weight:600;white-space:nowrap}
 .rs.pass{color:var(--pass)} .rs.obs{color:var(--obs)} .rs.fail{color:var(--fail)} .rs.na{color:var(--na)}
+.carcard{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--obs);border-radius:var(--r);padding:10px 12px;margin-top:8px}
+.carcard .cc-h{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.carcard .cc-t{font-weight:500;margin:2px 0}
+.carpill{font-size:12px;font-weight:600;padding:1px 9px;border-radius:99px;white-space:nowrap;background:var(--obs-bg);color:var(--obs)}
+.carpill.closed{background:var(--pass-bg);color:var(--pass)} .carpill.cancel{background:var(--na-bg);color:var(--na)}
+.carpill.late{background:var(--fail);color:#fff} .carpill.wait{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.carchip{display:inline-block;margin-top:8px;border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:3px 10px;font-size:12.5px;font-weight:500;color:var(--ink)}
+.carchip.late{border-color:var(--fail);color:var(--fail)} .carchip.closed{color:var(--pass)}
+.car-meta{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0 10px}
+.car-meta td{border:1px solid #D5DCE3;padding:5px 8px}
+.car-meta td:nth-child(odd){background:#F6F8FA;color:#5B6876;width:16%;white-space:nowrap}
+.car-sec{margin-top:10px;break-inside:avoid}
+.car-sec h4{margin:0 0 4px;font-size:13.5px}
+.car-box{border:1px solid #D5DCE3;border-radius:6px;padding:8px 10px;min-height:46px;font-size:13.5px}
+.car-sign{width:100%;margin-top:28px;border-collapse:collapse;font-size:12.5px;text-align:center;break-inside:avoid}
+.car-sign td{width:33%;padding:6px;vertical-align:top;line-height:1.9}
 .find{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;margin-bottom:8px;break-inside:avoid}
 .find .h{display:flex;gap:10px;align-items:flex-start}
 .find .h b{flex:1}
@@ -310,7 +326,7 @@ tr.vx .pl{background:var(--soft)}
 @media print{
   @page{size:A4;margin:12mm}
   body.print-sheet{background:#fff!important}
-  body.print-sheet>*:not(#printArea){display:none!important}
+  body.print-sheet>*:not(#printArea),body.print-sheet dialog{display:none!important}
   body.print-sheet #printArea{display:block}
   body.print-sheet .pdfdoc{width:auto;padding:0;font-size:13px}
   body.print-sheet .pdfdoc li,body.print-sheet .pdfdoc .pbtn,body.print-sheet .pdfdoc .scorebox{break-inside:avoid}
@@ -339,7 +355,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '23 ธ.ค. 69 · คะแนนทศนิยม 2 ตำแหน่ง';
+const APP_VERSION = '23 ธ.ค. 69 · ใบ CAR';
 /* ================================= */
 
 const RES = [
@@ -362,7 +378,7 @@ const S = {
   round: null, results: {}, claims: {},
   stage: null, filter: 'all', stageFilter: 'all',
   openItem: null, justStamped: null, syncing: false, syncErr: false,
-  sheetItem: null, uploading: {},
+  sheetItem: null, uploading: {}, cars: [], allCars: null, carFilter: 'open', carBranch: '',
   adminPin: '', admin: null, setTab: 'items', setStage: null, setQuery: ''
 };
 if (API_URL) S.cfg.api = API_URL;
@@ -511,6 +527,7 @@ $('#backBtn').onclick = async () => {
   if (orderPending) { clearTimeout(orderT); await flushOrder(); }
   if (stageOrderPending) { clearTimeout(stageOrderT); await flushStageOrder(); }   // บันทึกลำดับที่ค้างก่อนออก
   if (S.view === 'rgroup') { go('report'); return; }
+  if (S.view === 'cars') { go('round'); return; }
   if (S.view === 'stage' || S.view === 'report') go('round', {openItem:null});
   else if (S.view === 'round') { refreshRounds(); go('home'); }
   else if (S.view === 'settings') {
@@ -525,7 +542,7 @@ $('#syncBtn').onclick = () => { if (S.queue.length) flush(); else toast('ทุ�
 /* ---------- views ---------- */
 function render(){
   const app = $('#app'), back = $('#backBtn'), title = $('#title');
-  $('#bottom').classList.add('hide'); back.classList.toggle('hide', !['round','stage','report','settings','rgroup'].includes(S.view));
+  $('#bottom').classList.add('hide'); back.classList.toggle('hide', !['round','stage','report','settings','rgroup','cars'].includes(S.view));
   $('#gearBtn').classList.toggle('hide', S.view !== 'home');
   updateSync();
   if (S.view === 'login') { title.innerHTML = 'RIS Internal Audit'; app.innerHTML = vLogin(); return; }
@@ -534,6 +551,7 @@ function render(){
   const rd = S.round;
   if (S.view === 'round') { title.innerHTML = `สาขา${esc(rd.branch)}<small>รอบตรวจ ${thDate(rd.date)}</small>`; app.innerHTML = vRound(); return; }
   if (S.view === 'stage') { title.innerHTML = `${esc(stageName(S.stage))}<small>สาขา${esc(rd.branch)} ${thDate(rd.date)}</small>`; app.innerHTML = vStage(); renderStageBottom(); return; }
+  if (S.view === 'cars') { title.innerHTML = `ใบ CAR<small>สาขา${esc(rd.branch)} ${thDate(rd.date)}</small>`; app.innerHTML = vCars(); return; }
   if (S.view === 'rgroup') { const g = S.data.groups.find(x => x.code === S.rgroup);
     title.innerHTML = `${S.rgroup === 'ALL' ? 'รายงานฉบับเต็ม' : 'รายงาน · ' + esc(g?.name || '')}<small>สาขา${esc(rd.branch)} ${thDate(rd.date)}</small>`; app.innerHTML = vReportGroup(S.rgroup); return; }
   if (S.view === 'report') { title.innerHTML = `รายงานผลตรวจ<small>สาขา${esc(rd.branch)} ${thDate(rd.date)}</small>`; app.innerHTML = vReport(); return; }
@@ -558,7 +576,8 @@ function vHome(){
   const d = S.data;
   const tabs = `<div class="seg" role="tablist">
     <button class="${S.tab==='rounds'?'on':''}" data-tab="rounds">รอบตรวจ</button>
-    <button class="${S.tab==='overview'?'on':''}" data-tab="overview">ภาพรวมทุกสาขา</button></div>`;
+    <button class="${S.tab==='overview'?'on':''}" data-tab="overview">ภาพรวมทุกสาขา</button>
+    <button class="${S.tab==='cars'?'on':''}" data-tab="cars">ติดตาม CAR</button></div>`;
   const form = `<details class="panel" ${d.rounds.length ? '' : 'open'} style="margin-top:14px">
     <summary style="cursor:pointer;font-weight:600">เปิดรอบตรวจใหม่</summary>
     <div class="row" style="margin-top:10px;align-items:flex-end">
@@ -570,6 +589,7 @@ function vHome(){
     <p class="small muted" style="margin:8px 0 0">ถ้ามีคนเปิดสาขาและวันเดียวกันไว้แล้ว ระบบจะพาเข้ารอบเดิม ทุกคนในทีมจึงตรวจร่วมกันได้</p>
   </details>`;
   if (S.tab === 'overview') return tabs + vOverview();
+  if (S.tab === 'cars') return tabs + vCarTrack();
   const list = d.rounds.length ? d.rounds.map(r => {
     const t = {...r.stats, total:r.total}; const sc = score(t);
     return `<button class="round" data-round="${esc(r.round_id)}">
@@ -627,6 +647,7 @@ function vRound(){
       ${progBar(all)}
       <div class="tally"><span class="p">ผ่าน ${all.pass}</span><span class="o">ข้อสังเกต ${all.obs}</span><span class="x">ไม่ผ่าน ${all.fail}</span><span>ไม่เกี่ยวข้อง ${all.na}</span></div>
       <div class="row" style="margin-top:10px"><button class="btn sm" id="toReport">ดูรายงาน</button>
+      <button class="btn sm" data-gocars="1">ใบ CAR${S.cars.length ? ` (เปิด ${S.cars.filter(carOpen).length}/${S.cars.length})` : ''}</button>
       <button class="btn sm" id="toggleStatus">${S.round.status === 'ปิดรอบแล้ว' ? 'เปิดรอบอีกครั้ง' : 'ปิดรอบตรวจ'}</button>
       <button class="btn sm" id="reload">ดึงข้อมูลล่าสุด</button></div>
     </div>
@@ -677,7 +698,9 @@ function vStage(){
         <div class="files" data-files="${esc(i.id)}">${filesHtml(r, i.id, true)}</div>
         <label class="btn sm upl"><input type="file" multiple data-upload="${esc(i.id)}" aria-label="แนบไฟล์">📎 แนบไฟล์ / ถ่ายรูป</label><span class="upst" data-upst="${esc(i.id)}">${upText(i.id)}</span>
         <label class="f">ลิงก์หลักฐาน (ถ้ามี)</label><input class="t" data-field="link" value="${esc(r.link)}" placeholder="ลิงก์ Google Drive">
+        <span data-carbtn="${esc(i.id)}">${carBtnHtml(i.id, r)}</span>
       </div>
+      <span data-carslot="${esc(i.id)}">${carChipHtml(i.id)}</span>
       <div class="foot"><span>${r.auditor ? 'ตรวจโดย ' + esc(r.auditor) + (r.updated_at ? ' ' + thTime(r.updated_at) : '') : ''}${isPend ? ' <span class="pend">รอส่ง</span>' : ''}${filesOf(r).length ? ` · 📎 ${filesOf(r).length} ไฟล์` : ''}</span>
         <button class="btn sm" data-toggle="1">${open ? 'ย่อ' : (r.note ? 'ดูบันทึก' : 'เพิ่มบันทึก')}</button></div>
     </article>`;
@@ -726,7 +749,8 @@ function vReport(){
     ${cntLine(r)}
     ${filesOf(r).length ? `<div class="fthumbs">${filesHtml(r, i.id, false)}</div>` : ''}
     <div class="small muted">ตรวจโดย ${esc(r.auditor)}${r.link ? ` · <a href="${esc(r.link)}" target="_blank" rel="noopener">หลักฐาน</a>` : ''}</div></div>`; }).join('') || '<div class="empty">ไม่มีประเด็นที่ไม่ผ่านหรือข้อสังเกต</div>'}
-  ${vVehicleReport()}`;
+  ${vVehicleReport()}
+  ${carReportHtml()}`;
 }
 
 /* ---------- รายงานรายกลุ่ม: สรุปทีละจุด (ขั้นตอน) ---------- */
@@ -799,6 +823,7 @@ function vReportGroup(code){
         ${ss.n ? `<br>ตัวอย่างที่ตรวจรวม ${ss.n} รายการ · ไม่ผ่าน ${ss.k} (${ss.p}%)` : ''}</div>
       ${stages.map((s, k) => stageCard(s.code, k + 1)).join('')}</section>`;
   });
+  if (code === 'ALL') html += carReportHtml();
   return html;
 }
 
@@ -926,6 +951,145 @@ async function uploadFiles(itemId, list){
   if (ok) toast(`แนบไฟล์แล้ว ${ok} ไฟล์`);
 }
 
+/* ---------- ใบ CAR (Corrective Action Request) ----------
+ * ข้อ "ไม่ผ่าน" ได้ใบอัตโนมัติ (สร้างที่หลังบ้านเมื่อเปิดรอบ / หน้า CAR / รายงาน) · ข้อสังเกตและเรื่องอื่นออกใบเองได้
+ */
+const CAR_STATUS = ['เปิด', 'กำลังแก้ไข', 'รอตรวจติดตาม', 'ปิดแล้ว', 'ยกเลิก'];
+const carOpen = c => c.status !== 'ปิดแล้ว' && c.status !== 'ยกเลิก';
+const carOverdue = c => carOpen(c) && c.due && c.due < today();
+const carStatusText = c => carOverdue(c) ? c.status + ' · เกินกำหนด' : c.status;
+const carCls = c => carOverdue(c) ? 'late' : c.status === 'ปิดแล้ว' ? 'closed' : c.status === 'ยกเลิก' ? 'cancel' : c.status === 'รอตรวจติดตาม' ? 'wait' : 'open';
+const carShortNo = c => 'CAR #' + String(c.car_no).split('-').pop();
+const carOfItem = id => S.cars.find(c => c.item_id === id);
+const carTitle = c => { const it = c.item_id && itemById(c.item_id); return it ? it.text : String(c.finding || '').split('\n')[0] || 'เรื่องอื่น'; };
+const carChipHtml = id => { const c = carOfItem(id); return c ? `<button class="carchip ${carCls(c)}" data-car="${esc(c.car_id)}">📋 ${esc(carShortNo(c))} · ${esc(carStatusText(c))}</button>` : ''; };
+const carBtnHtml = (id, r) => (r?.result === 'ข้อสังเกต' || r?.result === 'ไม่ผ่าน') && !carOfItem(id) ? `<div style="margin-top:10px"><button class="btn sm" data-newcar="${esc(id)}">📋 ออกใบ CAR ข้อนี้</button></div>` : '';
+function updateCarSlots(){   // อัปเดตเฉพาะป้าย CAR ในหน้าตรวจ ไม่วาดทั้งหน้า (ไม่รบกวนช่องที่กำลังพิมพ์)
+  document.querySelectorAll('[data-carslot]').forEach(el => { el.innerHTML = carChipHtml(el.dataset.carslot); });
+  document.querySelectorAll('[data-carbtn]').forEach(el => { el.innerHTML = carBtnHtml(el.dataset.carbtn, S.results[el.dataset.carbtn]); });
+}
+const carsSorted = list => [...list].sort((a, b) => (carOpen(b) - carOpen(a)) || String(a.car_no).localeCompare(String(b.car_no)));
+/* รอให้ผลตรวจที่ค้างส่งถึงชีตครบก่อน (หลังบ้านสร้างใบ CAR จากผลในชีต) */
+async function waitFlushed(){
+  for (let i = 0; i < 60 && (S.queue.length || S.syncing); i++) {
+    if (!S.syncing) { await flush(); if (S.syncErr) break; }
+    else await new Promise(r => setTimeout(r, 200));
+  }
+}
+async function syncCars(quiet = true){
+  if (!S.round) return;
+  try {
+    await waitFlushed();
+    const d = await api('syncCars', {round: S.round.round_id});
+    S.cars = d.cars;
+    if (d.created && !quiet) toast(`สร้างใบ CAR ใหม่ ${d.created} ใบ จากข้อที่ไม่ผ่าน`);
+    if (S.view === 'stage') updateCarSlots();
+    else if (['round', 'cars', 'report', 'rgroup'].includes(S.view)) render();
+  } catch (e) { if (!quiet) toast(e.message); }
+}
+function carCard(c, withRound){
+  const it = c.item_id && itemById(c.item_id);
+  return `<button class="carcard" data-car="${esc(c.car_id)}">
+    <div class="cc-h"><b>${esc(carShortNo(c))}</b><span class="carpill ${carCls(c)}">${esc(carStatusText(c))}</span></div>
+    ${withRound ? `<div class="small muted">สาขา${esc(c.branch)} · รอบตรวจ ${thDate(String(c.round_id).slice(0,4) + '-' + String(c.round_id).slice(4,6) + '-' + String(c.round_id).slice(6,8))}</div>` : ''}
+    <div class="cc-t">${esc(carTitle(c))}</div>
+    <div class="small muted">${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}${it ? ' · ' + esc(stageName(it.stage)) : ''}${c.owner ? ' · ผู้รับผิดชอบ: ' + esc(c.owner) : ' · <span class="need">ยังไม่ระบุผู้รับผิดชอบ</span>'}${c.due ? ' · กำหนด ' + thDate(c.due) : ''}</div>
+  </button>`;
+}
+function vCars(){
+  const L = S.cars, open = L.filter(carOpen), late = L.filter(carOverdue);
+  const obsNoCar = items().filter(i => S.results[i.id]?.result === 'ข้อสังเกต' && !carOfItem(i.id));
+  const cnt = st => L.filter(c => c.status === st).length;
+  return `<div class="panel" style="margin-top:14px">
+      <div class="row" style="justify-content:space-between"><b>ใบ CAR ทั้งหมด ${L.length} ใบ</b><span class="small muted">เปิดอยู่ ${open.length}${late.length ? ` · <span style="color:var(--fail)">เกินกำหนด ${late.length}</span>` : ''}</span></div>
+      <div class="tally" style="margin-top:6px">${CAR_STATUS.map(st => `<span>${st} ${cnt(st)}</span>`).join('')}</div>
+      <p class="small muted" style="margin:8px 0 0">ข้อที่ "ไม่ผ่าน" ได้ใบ CAR อัตโนมัติ · แตะใบเพื่อกรอกสาเหตุ การแก้ไข ผู้รับผิดชอบ กำหนดเสร็จ และผลการตรวจติดตาม</p>
+      <div class="row" style="margin-top:10px"><button class="btn sm" data-newcar="__other">+ ออกใบ CAR เรื่องอื่น</button><button class="btn sm" data-synccar="1">ดึงข้อมูลล่าสุด</button></div>
+    </div>
+    ${L.length ? carsSorted(L).map(c => carCard(c)).join('') : '<div class="empty">ยังไม่มีใบ CAR ในรอบนี้ (ข้อที่ไม่ผ่านจะได้ใบอัตโนมัติ)</div>'}
+    ${obsNoCar.length ? `<h3>ข้อสังเกตที่ยังไม่ได้ออกใบ CAR (${obsNoCar.length})</h3>
+      <div class="adm-list">${obsNoCar.map(i => `<div class="adm-item"><span class="body"><span class="t1">${esc(i.text)}</span><span class="k">${esc(stageName(i.stage))}${S.results[i.id]?.note ? ' · ' + esc(S.results[i.id].note) : ''}</span></span>
+        <button class="btn sm" data-newcar="${esc(i.id)}">ออกใบ CAR</button></div>`).join('')}</div>` : ''}`;
+}
+function vCarTrack(){
+  if (!S.allCars) { api('cars').then(l => { S.allCars = l; if (S.view === 'home' && S.tab === 'cars') render(); }).catch(e => toast(e.message));
+    return '<div class="empty">กำลังโหลดใบ CAR…</div>'; }
+  const branches = [...new Set(S.allCars.map(c => c.branch))];
+  let L = S.allCars.filter(c => !S.carBranch || c.branch === S.carBranch);
+  const nOpen = L.filter(carOpen).length, nLate = L.filter(carOverdue).length, nClosed = L.filter(c => !carOpen(c)).length;
+  if (S.carFilter === 'open') L = L.filter(carOpen); else if (S.carFilter === 'late') L = L.filter(carOverdue); else if (S.carFilter === 'closed') L = L.filter(c => !carOpen(c));
+  L.sort((a, b) => (carOverdue(b) - carOverdue(a)) || String(a.due || '9999').localeCompare(String(b.due || '9999')) || String(b.round_id).localeCompare(String(a.round_id)));
+  const chip = (k, l) => `<button class="chip ${S.carFilter === k ? 'on' : ''}" data-carf="${k}">${l}</button>`;
+  return `<div class="row" style="margin-top:4px;gap:8px">
+      <select class="t" id="carBranch" style="flex:0 1 180px"><option value="">ทุกสาขา</option>${branches.map(b => `<option ${b === S.carBranch ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>
+      <button class="btn sm" data-reloadcars="1">ดึงข้อมูลล่าสุด</button></div>
+    <div class="chips" style="margin-top:8px">${chip('open', 'ยังไม่ปิด ' + nOpen)}${chip('late', 'เกินกำหนด ' + nLate)}${chip('closed', 'ปิด/ยกเลิก ' + nClosed)}${chip('all', 'ทั้งหมด')}</div>
+    ${L.length ? L.map(c => carCard(c, true)).join('') : '<div class="empty">ไม่มีใบ CAR ในกลุ่มนี้</div>'}`;
+}
+function findCar(id){ return S.cars.find(c => c.car_id === id) || (S.allCars || []).find(c => c.car_id === id); }
+function carForm(id){
+  const c = findCar(id); if (!c) return;
+  S.carEdit = id;
+  const it = c.item_id && itemById(c.item_id);
+  const r = S.round && S.round.round_id === c.round_id ? S.results[c.item_id] : null;
+  const ta = (fid, label, v, ph, h) => `<label class="f" for="${fid}">${label}</label><textarea class="t" id="${fid}" style="min-height:${h || 70}px" placeholder="${esc(ph || '')}">${esc(v)}</textarea>`;
+  const body = `<form class="form" id="carForm">
+    <div class="small muted" style="margin-top:10px">${esc(c.car_no)} · สาขา${esc(c.branch)} · ที่มา: ${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}${it ? ' · ' + esc(stageName(it.stage)) : ''}</div>
+    ${r && filesOf(r).length ? `<div class="fthumbs">${filesHtml(r, c.item_id, false)}</div>` : ''}
+    ${ta('cFinding', '1. ปัญหาที่พบ', c.finding, 'ระบุสิ่งที่พบ หลักฐาน และจำนวน', 90)}
+    ${ta('cRoot', '2. สาเหตุที่แท้จริง (Root cause)', c.root_cause, 'ถาม "ทำไม" ซ้ำจนเจอต้นเหตุ เช่น ไม่มีขั้นตอนตรวจสอบก่อนรับเงิน')}
+    ${ta('cCorr', '3. การแก้ไขเฉพาะหน้า (Correction)', c.correction, 'แก้สิ่งที่เกิดขึ้นแล้ว เช่น เรียกเงินคืนเข้าบัญชีบริษัท')}
+    ${ta('cAct', '4. มาตรการป้องกันไม่ให้เกิดซ้ำ (Corrective action)', c.action, it && it.action ? 'แนวทางจาก RIS: ' + it.action : 'เช่น ออกระเบียบ ปรับขั้นตอน อบรมพนักงาน')}
+    <div class="two">
+      <div><label class="f" for="cOwner">ผู้รับผิดชอบ</label><input class="t" id="cOwner" value="${esc(c.owner)}" placeholder="ชื่อ / ตำแหน่ง"></div>
+      <div><label class="f" for="cDue">กำหนดเสร็จ</label><input class="t" id="cDue" type="date" value="${esc(c.due)}"></div>
+    </div>
+    <label class="f" for="cStatus">สถานะ</label>
+    <select class="t" id="cStatus">${CAR_STATUS.map(st => `<option ${st === c.status ? 'selected' : ''}>${st}</option>`).join('')}</select>
+    ${ta('cFollow', '5. ผลการตรวจติดตาม (ต้องกรอกก่อนปิดใบ)', c.followup, 'ตรวจซ้ำเมื่อไหร่ พบว่าแก้ไขได้ผลหรือไม่')}
+    <p class="small muted" style="margin:8px 0 0">สร้างโดย ${esc(c.created_by || '–')} ${c.created_at ? thTime(c.created_at) : ''}${c.updated_by ? ` · แก้ล่าสุด ${esc(c.updated_by)} ${thTime(c.updated_at)}` : ''}${c.closed_at ? ` · ปิดโดย ${esc(c.closed_by)} ${thTime(c.closed_at)}` : ''}</p>
+  </form>`;
+  const foot = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+    <span class="row" style="flex-wrap:nowrap"><button class="btn danger" data-delcar="1">ลบ</button><button class="btn" data-carpdf="1">PDF</button></span>
+    <button class="btn primary" data-savecar="1" style="min-width:110px">บันทึก</button></div>`;
+  openSheet(`<small>ใบขอให้แก้ไข (CAR)</small><b>${esc(carShortNo(c))} · ${esc(carTitle(c))}</b>`, body, foot);
+}
+function carFormData(){
+  return {car_id: S.carEdit, finding: $('#cFinding').value, root_cause: $('#cRoot').value, correction: $('#cCorr').value, action: $('#cAct').value,
+    owner: $('#cOwner').value, due: $('#cDue').value, status: $('#cStatus').value, followup: $('#cFollow').value};
+}
+function putCar(c){
+  const up = L => { const k = L.findIndex(x => x.car_id === c.car_id); if (k >= 0) L[k] = c; else L.push(c); };
+  if (S.round && S.round.round_id === c.round_id) up(S.cars);
+  if (S.allCars) up(S.allCars);
+}
+function carDoc(c){
+  const it = c.item_id && itemById(c.item_id);
+  const blk = (t, v) => `<div class="car-sec"><h4>${t}</h4><div class="car-box">${v ? esc(v).replace(/\n/g, '<br>') : '&nbsp;'}</div></div>`;
+  const doc = document.createElement('div'); doc.className = 'pdfdoc';
+  doc.innerHTML = `<div class="pdf-top"><b>RIS Internal Audit</b><span>ใบขอให้แก้ไข (Corrective Action Request)</span></div>
+    <table class="car-meta"><tr><td>เลขที่</td><td><b>${esc(c.car_no)}</b></td><td>สถานะ</td><td>${esc(c.status)}</td></tr>
+      <tr><td>สาขา</td><td>${esc(c.branch)}</td><td>รอบตรวจ</td><td>${thDate(String(c.round_id).slice(0,4) + '-' + String(c.round_id).slice(4,6) + '-' + String(c.round_id).slice(6,8))}</td></tr>
+      <tr><td>ขั้นตอน</td><td>${it ? esc(stageName(it.stage)) : '–'}</td><td>ที่มา</td><td>${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}</td></tr>
+      <tr><td>ผู้รับผิดชอบ</td><td>${esc(c.owner || '')}</td><td>กำหนดเสร็จ</td><td>${c.due ? thDate(c.due) : ''}</td></tr></table>
+    ${it ? `<div class="car-sec"><h4>เรื่องที่ตรวจ</h4><div>${esc(it.text)}</div></div>` : ''}
+    ${blk('1. ปัญหาที่พบ', c.finding)}${blk('2. สาเหตุที่แท้จริง', c.root_cause)}${blk('3. การแก้ไขเฉพาะหน้า', c.correction)}
+    ${blk('4. มาตรการป้องกันไม่ให้เกิดซ้ำ', c.action)}${blk('5. ผลการตรวจติดตาม', c.followup)}
+    <table class="car-sign"><tr><td>ผู้ตรวจ<br><br>....................................<br>วันที่ ......../......../........</td>
+      <td>ผู้รับผิดชอบแก้ไข<br><br>....................................<br>วันที่ ......../......../........</td>
+      <td>ผู้อนุมัติ / ปิดใบ CAR<br><br>....................................<br>วันที่ ......../......../........</td></tr></table>`;
+  return doc;
+}
+function carReportHtml(){
+  if (!S.cars.length) return '';
+  const L = carsSorted(S.cars), open = L.filter(carOpen).length, late = L.filter(carOverdue).length;
+  return `<h3>ใบ CAR (${L.length} ใบ · เปิดอยู่ ${open}${late ? ` · เกินกำหนด ${late}` : ''})</h3>
+  <div class="tbl"><table class="t"><thead><tr><th>เลขที่</th><th>เรื่อง</th><th>ผู้รับผิดชอบ</th><th>กำหนด</th><th>สถานะ</th></tr></thead><tbody>
+  ${L.map(c => `<tr class="click" data-car="${esc(c.car_id)}"><td style="white-space:nowrap">${esc(carShortNo(c))}</td><td>${esc(carTitle(c))}</td><td>${esc(c.owner || '–')}</td>
+    <td style="white-space:nowrap">${c.due ? thDate(c.due) : '–'}</td><td><span class="carpill ${carCls(c)}">${esc(carStatusText(c))}</span></td></tr>`).join('')}
+  </tbody></table></div>`;
+}
+
 /* ---------- ส่งออก popup เป็น PDF ----------
  * ใช้ html2pdf.js (โหลดเมื่อกดครั้งแรก) ได้ไฟล์ .pdf ตรง ๆ ถ้าโหลดไม่ได้ ถอยไปใช้หน้าพิมพ์ของเบราว์เซอร์ (บันทึกเป็น PDF)
  */
@@ -950,9 +1114,9 @@ function buildPdfDoc(){
 }
 /* มือถือ: วาดหน้าเป็นรูป (html2canvas) มักเยื้องหรือหลุดขอบ จึงใช้ "พิมพ์ / บันทึกเป็น PDF" ของเครื่องแทน ได้ข้อความจริงและไม่เพี้ยน */
 const PRINT_PDF = (() => { try { return matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod|Mobile|Line\//i.test(navigator.userAgent); } catch (e) { return true; } })();
-function printPdf(doc, file){
+function printPdf(doc, file, keepSheet){
   const pa = document.getElementById('printArea'); pa.innerHTML = ''; pa.appendChild(doc);
-  closeSheet();
+  if (!keepSheet) closeSheet();   // ใบ CAR: เปิดหน้าต่างแก้ไขค้างไว้ ข้อความที่ยังไม่บันทึกจะได้ไม่หาย (หน้าพิมพ์ซ่อนหน้าต่างนี้เอง)
   const oldTitle = document.title; document.title = file.replace(/\.pdf$/, '');   // ชื่อไฟล์ตอนบันทึกเป็น PDF
   document.body.classList.add('print-sheet');
   let cleaned = false;
@@ -962,12 +1126,12 @@ function printPdf(doc, file){
   if (typeof window.print !== 'function') { done(); toast('เบราว์เซอร์นี้พิมพ์ไม่ได้ ลองเปิดใน Chrome หรือ Safari'); return; }
   window.print();
 }
-async function exportSheetPdf(btn){
-  const doc = buildPdfDoc();
-  const file = ('RIS-' + (S.sheetPdf || 'export')).replace(/[\\/:*?"<>|\n]+/g, '-').slice(0, 80) + '.pdf';
-  if (PRINT_PDF) {
+async function exportSheetPdf(btn, prebuilt, name, keepSheet){
+  const doc = prebuilt || buildPdfDoc();
+  const file = ('RIS-' + (name || S.sheetPdf || 'export')).replace(/[\\/:*?"<>|\n]+/g, '-').slice(0, 80) + '.pdf';
+  if (PRINT_PDF || window.innerWidth < 820) {   // มือถือ หรือหน้าต่างแคบกว่ากระดาษ: ใช้ระบบพิมพ์ของเครื่อง
     toast(/iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'กดปุ่มแชร์ในหน้าพิมพ์ > บันทึกไปยังไฟล์' : 'เลือกเครื่องพิมพ์เป็น "บันทึกเป็น PDF"');
-    printPdf(doc, file);   // เรียกทันทีในจังหวะที่กด (iPhone ไม่ยอมให้สั่งพิมพ์หลังรอ)
+    printPdf(doc, file, keepSheet);   // เรียกทันทีในจังหวะที่กด (iPhone ไม่ยอมให้สั่งพิมพ์หลังรอ)
     return;
   }
   if (btn) { btn.disabled = true; btn.textContent = '…'; }
@@ -987,7 +1151,7 @@ async function exportSheetPdf(btn){
     }).from(doc).save();
     toast('บันทึกไฟล์ PDF แล้ว');
   } catch (e) {
-    printPdf(doc.cloneNode(true), file);   // สำรอง: หน้าพิมพ์ของเบราว์เซอร์ > บันทึกเป็น PDF
+    printPdf(doc.cloneNode(true), file, keepSheet);   // สำรอง: หน้าพิมพ์ของเบราว์เซอร์ > บันทึกเป็น PDF
   } finally {
     host.remove();
     window.scrollTo(sx, sy);
@@ -1459,8 +1623,10 @@ async function openRound(id){
   const r = S.data.rounds.find(x => x.round_id === id) || {round_id:id, branch:id.split('-').slice(1).join('-'), date:id.slice(0,4)+'-'+id.slice(4,6)+'-'+id.slice(6,8), status:'กำลังตรวจ'};
   const cached = LS.get('ris_round_' + id, null);
   S.results = cached?.results || {}; S.claims = cached?.claims || {};
+  S.cars = [];
   go('round', {round:r, filter:'all'});
   loadRound();
+  syncCars();
   loadInit().then(() => { if (S.view === 'round') render(); }).catch(() => {});   // รับรายการตรวจที่แก้จากเมนูตั้งค่า
 }
 function setResult(itemId, patch){
@@ -1469,8 +1635,10 @@ function setResult(itemId, patch){
   S.results[itemId] = rec;
   enqueue({round:S.round.round_id, item:itemId, result:rec.result || '', note:rec.note || '', sample:rec.sample || '', link:rec.link || '', bad:rec.bad || '', files:rec.files || ''});
 }
+let carSyncT = null;
 function applyResult(id, val){
   const cur = S.results[id]?.result;
+  if (cur === 'ไม่ผ่าน' || val === 'ไม่ผ่าน') { clearTimeout(carSyncT); carSyncT = setTimeout(() => syncCars(), 2500); }   // สร้าง / ถอนใบ CAR อัตโนมัติ
   const v = cur === val ? '' : val;
   setResult(id, {result:v});
   S.justStamped = v ? id : null;
@@ -1503,8 +1671,46 @@ document.addEventListener('submit', async e => {
 });
 
 document.addEventListener('click', async e => {
-  const t = e.target.closest('button, a, [data-edit], [data-editstage], [data-rgroup]'); if (!t) return;
+  const t = e.target.closest('button, a, [data-edit], [data-editstage], [data-rgroup], [data-car]'); if (!t) return;
   if (t.dataset.rgroup){ go('rgroup', {rgroup: t.dataset.rgroup}); return; }
+  /* ใบ CAR */
+  if (t.dataset.gocars){ go('cars'); syncCars(false); return; }
+  if (t.dataset.synccar){ syncCars(false); return; }
+  if (t.dataset.car){ carForm(t.dataset.car); return; }
+  if (t.dataset.carf){ S.carFilter = t.dataset.carf; render(); return; }
+  if (t.dataset.reloadcars){ S.allCars = null; render(); return; }
+  if (t.dataset.newcar){
+    let finding = '';
+    if (t.dataset.newcar === '__other') { finding = prompt('ปัญหาที่พบ (เรื่องที่ไม่อยู่ในรายการตรวจ)') || ''; if (!finding.trim()) return; }
+    t.disabled = true;
+    try {
+      await waitFlushed();
+      const c = await api('createCar', t.dataset.newcar === '__other' ? {round: S.round.round_id, finding} : {round: S.round.round_id, item: t.dataset.newcar});
+      putCar(c); render(); carForm(c.car_id);
+    } catch (err){ toast(err.message); t.disabled = false; }
+    return;
+  }
+  if (t.dataset.savecar){
+    const data = carFormData();
+    t.disabled = true; t.textContent = 'กำลังบันทึก...';
+    try { const c = await apiPost('saveCar', {data}); putCar(c); closeSheet(); render(); toast('บันทึกใบ CAR แล้ว'); }
+    catch (err){ toast(err.message); t.disabled = false; t.textContent = 'บันทึก'; }
+    return;
+  }
+  if (t.dataset.delcar){
+    const c = findCar(S.carEdit);
+    if (!confirm(`ลบ ${c ? carShortNo(c) : 'ใบ CAR'}? ข้อที่ยัง "ไม่ผ่าน" จะได้ใบใหม่อัตโนมัติ`)) return;
+    try { await api('deleteCar', {car_id: S.carEdit});
+      S.cars = S.cars.filter(x => x.car_id !== S.carEdit); if (S.allCars) S.allCars = S.allCars.filter(x => x.car_id !== S.carEdit);
+      closeSheet(); render(); toast('ลบใบ CAR แล้ว'); } catch (err){ toast(err.message); }
+    return;
+  }
+  if (t.dataset.carpdf){
+    const c = findCar(S.carEdit); if (!c) return;
+    const draft = Object.assign({}, c, carFormData());   // รวมสิ่งที่พิมพ์ค้างไว้ด้วย
+    exportSheetPdf(t, carDoc(draft), c.car_no, true);
+    return;
+  }
   if (t.dataset.mv){ moveOne(t.closest('.adm-item, .adm-topic'), t.dataset.mv); return; }
   /* ตรวจรถ */
   if (t.dataset.vcell){
@@ -1602,7 +1808,7 @@ document.addEventListener('click', async e => {
   if (d.info){ stageSheet(d.info); return; }
   if (d.howscore){ scoreSheet(); return; }
   if (d.sheetset){ const id = S.sheetItem; closeSheet(); applyResult(id, d.sheetset); return; }
-  if (d.tab){ S.tab = d.tab; render(); return; }
+  if (d.tab){ S.tab = d.tab; if (d.tab === 'cars') S.allCars = null; render(); return; }
   if (d.round){ e.preventDefault(); openRound(d.round); return; }
   if (d.filter){ S.filter = d.filter; render(); return; }
   if (d.sfilter){ S.stageFilter = d.sfilter; S.openItem = null; render(); return; }
@@ -1610,7 +1816,7 @@ document.addEventListener('click', async e => {
   if (d.claim){ claim(d.claim, S.cfg.user); return; }
   if (d.unclaim){ claim(d.unclaim, ''); return; }
   if (t.id === 'backRound'){ go('round'); return; }
-  if (t.id === 'toReport'){ go('report'); return; }
+  if (t.id === 'toReport'){ go('report'); syncCars(); return; }
   if (t.id === 'reload'){ try { await loadInit(); } catch(err){} loadRound(); toast('ดึงข้อมูลล่าสุดแล้ว'); return; }
   if (t.id === 'toggleStatus'){
     const st = S.round.status === 'ปิดรอบแล้ว' ? 'กำลังตรวจ' : 'ปิดรอบแล้ว';
@@ -1637,6 +1843,7 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('change', e => {
+  if (e.target.id === 'carBranch'){ S.carBranch = e.target.value; render(); return; }
   if (e.target.dataset.upload){ const fl = [...e.target.files]; const id = e.target.dataset.upload; e.target.value = ''; uploadFiles(id, fl); return; }
   if (e.target.id === 'admStage'){ S.setStage = e.target.value; S.setQuery = ''; const q = $('#admQ'); if (q) q.value = ''; renderAdmList(); return; }
   if (e.target.closest('#itemForm')) updatePreview();

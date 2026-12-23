@@ -235,7 +235,10 @@ table.sub tfoot td{font-weight:600;border-bottom:0}
 .car-meta td{border:1px solid #D5DCE3;padding:5px 8px}
 .car-meta td:nth-child(odd){background:#F6F8FA;color:#5B6876;width:16%;white-space:nowrap}
 .car-sec{margin-top:10px;break-inside:avoid}
-.car-sec h4{margin:0 0 4px;font-size:13.5px}
+.car-sec h4{margin:0 0 4px;font-size:13.5px;line-height:1.5}
+.who-for{font-weight:400;color:var(--muted)}
+.lbl-note{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.car-lbl{line-height:1.5;color:var(--ink);font-weight:500}
 .car-box{border:1px solid #D5DCE3;border-radius:6px;padding:8px 10px;min-height:46px;font-size:13.5px}
 .car-sign{width:100%;margin-top:28px;border-collapse:collapse;font-size:12.5px;text-align:center;break-inside:avoid}
 .car-sign td{width:33%;padding:6px;vertical-align:top;line-height:1.9}
@@ -355,7 +358,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '23 ธ.ค. 69 · ใบ CAR';
+const APP_VERSION = '23 ธ.ค. 69 · ใบ CAR (หัวข้อใหม่)';
 /* ================================= */
 
 const RES = [
@@ -968,6 +971,14 @@ function updateCarSlots(){   // อัปเดตเฉพาะป้าย CA
   document.querySelectorAll('[data-carslot]').forEach(el => { el.innerHTML = carChipHtml(el.dataset.carslot); });
   document.querySelectorAll('[data-carbtn]').forEach(el => { el.innerHTML = carBtnHtml(el.dataset.carbtn, S.results[el.dataset.carbtn]); });
 }
+const CAR_LBL = {
+  root: ['2. สาเหตุที่แท้จริงของการเกิดข้อบกพร่อง (Root Cause)', 'สำหรับผู้รับการตรวจ/สาขา', "ให้อธิบายสาเหตุเชิงลึกที่ทำให้เกิดปัญหานี้ขึ้น ไม่ใช่แค่การตอบว่า 'ลืม' หรือ 'ผิดพลาด'"],
+  corr: ['3. การแก้ไขเบื้องต้น (Immediate Action - แก้ปัญหาเฉพาะหน้าอย่างไร)', 'สำหรับผู้รับการตรวจ/สาขา', ''],
+  act:  ['4. การป้องกันระยะยาว (Preventive Action - ป้องกันไม่ให้เกิดซ้ำได้อย่างไร)', 'สำหรับผู้รับการตรวจ/สาขา', ''],
+  fol:  ['5. การติดตามผลและปิด CAR (Part 4: Follow-up & Close-out)', 'สำหรับผู้ตรวจประเมิน', '', ' - ']
+};
+const carLbl = (k) => { const [t, who, note, sep] = CAR_LBL[k];
+  return `${esc(t)}${sep || ':- '}<span class="who-for">${esc(who)}</span>${note ? `<span class="lbl-note">(${esc(note)})</span>` : ''}`; };
 const carsSorted = list => [...list].sort((a, b) => (carOpen(b) - carOpen(a)) || String(a.car_no).localeCompare(String(b.car_no)));
 /* รอให้ผลตรวจที่ค้างส่งถึงชีตครบก่อน (หลังบ้านสร้างใบ CAR จากผลในชีต) */
 async function waitFlushed(){
@@ -1032,21 +1043,21 @@ function carForm(id){
   S.carEdit = id;
   const it = c.item_id && itemById(c.item_id);
   const r = S.round && S.round.round_id === c.round_id ? S.results[c.item_id] : null;
-  const ta = (fid, label, v, ph, h) => `<label class="f" for="${fid}">${label}</label><textarea class="t" id="${fid}" style="min-height:${h || 70}px" placeholder="${esc(ph || '')}">${esc(v)}</textarea>`;
+  const ta = (fid, label, v, ph, h) => `<label class="f car-lbl" for="${fid}">${label}</label><textarea class="t" id="${fid}" style="min-height:${h || 70}px" placeholder="${esc(ph || '')}">${esc(v)}</textarea>`;
   const body = `<form class="form" id="carForm">
     <div class="small muted" style="margin-top:10px">${esc(c.car_no)} · สาขา${esc(c.branch)} · ที่มา: ${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}${it ? ' · ' + esc(stageName(it.stage)) : ''}</div>
     ${r && filesOf(r).length ? `<div class="fthumbs">${filesHtml(r, c.item_id, false)}</div>` : ''}
     ${ta('cFinding', '1. ปัญหาที่พบ', c.finding, 'ระบุสิ่งที่พบ หลักฐาน และจำนวน', 90)}
-    ${ta('cRoot', '2. สาเหตุที่แท้จริง (Root cause)', c.root_cause, 'ถาม "ทำไม" ซ้ำจนเจอต้นเหตุ เช่น ไม่มีขั้นตอนตรวจสอบก่อนรับเงิน')}
-    ${ta('cCorr', '3. การแก้ไขเฉพาะหน้า (Correction)', c.correction, 'แก้สิ่งที่เกิดขึ้นแล้ว เช่น เรียกเงินคืนเข้าบัญชีบริษัท')}
-    ${ta('cAct', '4. มาตรการป้องกันไม่ให้เกิดซ้ำ (Corrective action)', c.action, it && it.action ? 'แนวทางจาก RIS: ' + it.action : 'เช่น ออกระเบียบ ปรับขั้นตอน อบรมพนักงาน')}
+    ${ta('cRoot', carLbl('root'), c.root_cause, 'ถาม "ทำไม" ซ้ำจนเจอต้นเหตุ เช่น ไม่มีขั้นตอนตรวจสอบก่อนรับเงิน')}
+    ${ta('cCorr', carLbl('corr'), c.correction, 'แก้สิ่งที่เกิดขึ้นแล้ว เช่น เรียกเงินคืนเข้าบัญชีบริษัท')}
+    ${ta('cAct', carLbl('act'), c.action, it && it.action ? 'แนวทางจาก RIS: ' + it.action : 'เช่น ออกระเบียบ ปรับขั้นตอน อบรมพนักงาน')}
     <div class="two">
       <div><label class="f" for="cOwner">ผู้รับผิดชอบ</label><input class="t" id="cOwner" value="${esc(c.owner)}" placeholder="ชื่อ / ตำแหน่ง"></div>
       <div><label class="f" for="cDue">กำหนดเสร็จ</label><input class="t" id="cDue" type="date" value="${esc(c.due)}"></div>
     </div>
     <label class="f" for="cStatus">สถานะ</label>
     <select class="t" id="cStatus">${CAR_STATUS.map(st => `<option ${st === c.status ? 'selected' : ''}>${st}</option>`).join('')}</select>
-    ${ta('cFollow', '5. ผลการตรวจติดตาม (ต้องกรอกก่อนปิดใบ)', c.followup, 'ตรวจซ้ำเมื่อไหร่ พบว่าแก้ไขได้ผลหรือไม่')}
+    ${ta('cFollow', carLbl('fol') + ' <span class="lbl-note">(ต้องกรอกก่อนปิดใบ)</span>', c.followup, 'ตรวจซ้ำเมื่อไหร่ พบว่าแก้ไขได้ผลหรือไม่')}
     <p class="small muted" style="margin:8px 0 0">สร้างโดย ${esc(c.created_by || '–')} ${c.created_at ? thTime(c.created_at) : ''}${c.updated_by ? ` · แก้ล่าสุด ${esc(c.updated_by)} ${thTime(c.updated_at)}` : ''}${c.closed_at ? ` · ปิดโดย ${esc(c.closed_by)} ${thTime(c.closed_at)}` : ''}</p>
   </form>`;
   const foot = `<div class="row" style="justify-content:space-between;flex-wrap:nowrap">
@@ -1073,8 +1084,8 @@ function carDoc(c){
       <tr><td>ขั้นตอน</td><td>${it ? esc(stageName(it.stage)) : '–'}</td><td>ที่มา</td><td>${c.source === 'อื่น ๆ' ? 'เรื่องอื่น' : esc(c.source)}</td></tr>
       <tr><td>ผู้รับผิดชอบ</td><td>${esc(c.owner || '')}</td><td>กำหนดเสร็จ</td><td>${c.due ? thDate(c.due) : ''}</td></tr></table>
     ${it ? `<div class="car-sec"><h4>เรื่องที่ตรวจ</h4><div>${esc(it.text)}</div></div>` : ''}
-    ${blk('1. ปัญหาที่พบ', c.finding)}${blk('2. สาเหตุที่แท้จริง', c.root_cause)}${blk('3. การแก้ไขเฉพาะหน้า', c.correction)}
-    ${blk('4. มาตรการป้องกันไม่ให้เกิดซ้ำ', c.action)}${blk('5. ผลการตรวจติดตาม', c.followup)}
+    ${blk('1. ปัญหาที่พบ', c.finding)}${blk(carLbl('root'), c.root_cause)}${blk(carLbl('corr'), c.correction)}
+    ${blk(carLbl('act'), c.action)}${blk(carLbl('fol'), c.followup)}
     <table class="car-sign"><tr><td>ผู้ตรวจ<br><br>....................................<br>วันที่ ......../......../........</td>
       <td>ผู้รับผิดชอบแก้ไข<br><br>....................................<br>วันที่ ......../......../........</td>
       <td>ผู้อนุมัติ / ปิดใบ CAR<br><br>....................................<br>วันที่ ......../......../........</td></tr></table>`;

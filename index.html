@@ -255,6 +255,7 @@ dialog.sheet::backdrop{background:rgba(10,15,20,.55)}
 .cb-v{font-size:11px;font-weight:700;height:18px;line-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cb-bar{width:28px;height:170px;display:flex;flex-direction:column-reverse;background:var(--soft);border-radius:4px 4px 0 0;overflow:hidden;outline:1px solid var(--line)}
 .cb.me .cb-bar{outline:2px solid var(--ink)}
+.ex .cb-bar i,.ex .sb i,.cb-bar i,.sb i{color:#fff}
 .cb-bar i{display:flex;align-items:center;justify-content:center;width:100%;font-style:normal;font-size:10.5px;font-weight:700;color:#fff}
 .cb-bar i.p{background:#1E7A4C}.cb-bar i.o{background:#D08A16}.cb-bar i.x{background:#B5121B}.cb-bar i.n{background:#A9B3BD}
 .cb-l{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
@@ -466,7 +467,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '26 ธ.ค. 69 · กราฟแท่งแนวตั้ง';
+const APP_VERSION = '26 ธ.ค. 69 · กราฟเฉพาะผ่าน/สังเกต/ไม่ผ่าน';
 /* ================================= */
 
 const RES = [
@@ -906,20 +907,21 @@ async function fetchRes(rid){
 }
 
 /* แท่งซ้อนสี: ผ่าน / ข้อสังเกต / ไม่ผ่าน / ไม่เกี่ยวข้อง / ยังไม่ตรวจ (สีพื้น) */
+const chk = t => t.pass + t.obs + t.fail;   // ข้อที่ตรวจจริง (ไม่นับไม่เกี่ยวข้อง/ยังไม่ตรวจ)
 function stackBar(t, big){
-  const w = n => t.total ? (n / t.total * 100) + '%' : '0';
-  const seg = (n, c, l) => n ? `<i class="${c}" style="width:${w(n)}" title="${l} ${n}">${big && n / t.total > .07 ? n : ''}</i>` : '';
-  return `<div class="sb${big ? ' big' : ''}" role="img" aria-label="ผ่าน ${t.pass} ข้อสังเกต ${t.obs} ไม่ผ่าน ${t.fail} ไม่เกี่ยวข้อง ${t.na} ยังไม่ตรวจ ${t.total - t.done} จาก ${t.total}">${seg(t.pass, 'p', 'ผ่าน')}${seg(t.obs, 'o', 'ข้อสังเกต')}${seg(t.fail, 'x', 'ไม่ผ่าน')}${seg(t.na, 'n', 'ไม่เกี่ยวข้อง')}</div>`;
+  const base = chk(t), w = n => base ? (n / base * 100) + '%' : '0';
+  const seg = (n, c, l) => n ? `<i class="${c}" style="width:${w(n)}" title="${l} ${n}">${big && n / base > .07 ? n : ''}</i>` : '';
+  return `<div class="sb${big ? ' big' : ''}" role="img" aria-label="ผ่าน ${t.pass} ข้อสังเกต ${t.obs} ไม่ผ่าน ${t.fail}">${seg(t.pass, 'p', 'ผ่าน')}${seg(t.obs, 'o', 'ข้อสังเกต')}${seg(t.fail, 'x', 'ไม่ผ่าน')}</div>`;
 }
-const SB_LEGEND = `<div class="sb-lg"><span><i class="p"></i>ผ่าน</span><span><i class="o"></i>ข้อสังเกต</span><span><i class="x"></i>ไม่ผ่าน</span><span><i class="n"></i>ไม่เกี่ยวข้อง</span><span><i class="u"></i>ยังไม่ตรวจ</span></div>`;
+const SB_LEGEND = `<div class="sb-lg"><span><i class="p"></i>ผ่าน</span><span><i class="o"></i>ข้อสังเกต</span><span><i class="x"></i>ไม่ผ่าน</span><span class="muted">· คิดจากข้อที่ตรวจ ไม่รวมไม่เกี่ยวข้องและยังไม่ตรวจ</span></div>`;
 const tCount = t => `ตรวจ ${t.done}/${t.total} · ผ่าน ${t.pass} · สังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${t.na ? ` · ไม่เกี่ยวข้อง ${t.na}` : ''}`;
 
 /* กราฟแท่งแนวตั้ง ซ้อนสี: ความสูงเต็มแท่ง = ข้อทั้งหมดของฝ่ายนั้น */
 function colBar(t, top, bottom, me){
-  const h = n => t.total ? (n / t.total * 100) + '%' : '0';
-  const seg = (n, c, l) => n ? `<i class="${c}" style="height:${h(n)}" title="${l} ${n}">${n / t.total > .09 ? n : ''}</i>` : '';
+  const base = chk(t), h = n => base ? (n / base * 100) + '%' : '0';
+  const seg = (n, c, l) => n ? `<i class="${c}" style="height:${h(n)}" title="${l} ${n}">${n / base > .09 ? n : ''}</i>` : '';
   return `<div class="cb${me ? ' me' : ''}"><span class="cb-v">${top}</span>
-    <div class="cb-bar" role="img" aria-label="ผ่าน ${t.pass} ข้อสังเกต ${t.obs} ไม่ผ่าน ${t.fail} ไม่เกี่ยวข้อง ${t.na} จาก ${t.total}">${seg(t.pass, 'p', 'ผ่าน')}${seg(t.obs, 'o', 'ข้อสังเกต')}${seg(t.fail, 'x', 'ไม่ผ่าน')}${seg(t.na, 'n', 'ไม่เกี่ยวข้อง')}</div>
+    <div class="cb-bar" role="img" aria-label="ผ่าน ${t.pass} ข้อสังเกต ${t.obs} ไม่ผ่าน ${t.fail}">${seg(t.pass, 'p', 'ผ่าน')}${seg(t.obs, 'o', 'ข้อสังเกต')}${seg(t.fail, 'x', 'ไม่ผ่าน')}</div>
     ${bottom ? `<span class="cb-l">${bottom}</span>` : ''}</div>`;
 }
 function wrapTh(t, max = 11){   // ตัดบรรทัดชื่อภาษาไทยตามคำ (ตัวสร้าง PDF ตัดคำไทยเองไม่ได้)
@@ -937,7 +939,7 @@ function colChart(clusters){   // clusters = [{name, bars:[html]}]
   </div></div>${SB_LEGEND}`;
 }
 function groupColChart(groups){   // หน้าสรุปผู้บริหาร: 1 แท่งต่อฝ่าย
-  return colChart(groups.map(x => ({name: x.g.name, bars: [colBar(x.t, x.sc === null ? '–' : x.sc + '%', `${x.t.done}/${x.t.total}`)]})));
+  return colChart(groups.map(x => ({name: x.g.name, bars: [colBar(x.t, x.sc === null ? '–' : x.sc + '%', `ตรวจ ${chk(x.t)}`)]})));
 }
 /* กราฟเปรียบเทียบสาขา: entries = [{label, sub, res, me}] */
 function cmpChart(entries){
@@ -949,7 +951,7 @@ function cmpChart(entries){
     return colBar(t, sc === null ? '–' : sc + '%', esc(e.label), e.me); })}));
   const tbl = `<div class="tbl" style="margin-top:8px"><table class="t sub cmp-t"><thead><tr><th>ฝ่าย</th><th>สาขา</th><th class="n">ตรวจ</th><th class="n">ผ่าน</th><th class="n">สังเกต</th><th class="n">ไม่ผ่าน</th><th class="n">คะแนน</th></tr></thead><tbody>
     ${shown.map(bk => ready.map((e, k) => { const t = tally(bk.list, e.res), sc = score(t);
-      return `<tr${k === 0 ? ' class="cmp-first"' : ''}>${k === 0 ? `<td rowspan="${ready.length}"><b>${esc(bk.name)}</b></td>` : ''}<td${e.me ? ' style="font-weight:700"' : ''}>${esc(e.label)}</td><td class="n">${t.done}/${t.total}</td><td class="n p">${t.pass}</td><td class="n o">${t.obs}</td><td class="n x">${t.fail}</td><td class="n"><b>${sc === null ? '–' : sc + '%'}</b></td></tr>`; }).join('')).join('')}
+      return `<tr${k === 0 ? ' class="cmp-first"' : ''}>${k === 0 ? `<td rowspan="${ready.length}"><b>${esc(bk.name)}</b></td>` : ''}<td${e.me ? ' style="font-weight:700"' : ''}>${esc(e.label)}</td><td class="n">${chk(t)}</td><td class="n p">${t.pass}</td><td class="n o">${t.obs}</td><td class="n x">${t.fail}</td><td class="n"><b>${sc === null ? '–' : sc + '%'}</b></td></tr>`; }).join('')).join('')}
   </tbody></table></div>`;
   return `<div class="small muted" style="margin:0 0 6px">${entries.map(e => `${esc(e.label)}: ${e.sub}${e.res || e.none ? '' : ' <span class="muted">(กำลังโหลด…)</span>'}`).join(' · ')}</div>
     ${ready.length ? colChart(clusters) + tbl : ''}`;
@@ -1058,7 +1060,7 @@ function execHtml(forPdf){
     <div class="ex-all">${stackBar(D.all, true)}${SB_LEGEND}</div>
     <h3>ประเด็นสำคัญ</h3>
     <ul class="ex-msg">${exMessages(D).map(x => `<li>${x}</li>`).join('')}</ul>
-    ${D.groups.length ? `<section class="ex-sec"><h3>กราฟผลตรวจแยกตามฝ่าย <span class="small muted">(ความสูงเต็มแท่ง = ข้อทั้งหมดของฝ่าย · ตัวเลขบนแท่ง = คะแนน)</span></h3>${groupColChart(D.groups)}</section>` : ''}
+    ${D.groups.length ? `<section class="ex-sec"><h3>กราฟผลตรวจแยกตามฝ่าย <span class="small muted">(เต็มแท่ง = ข้อที่ตรวจ · ตัวเลขบนแท่ง = คะแนน)</span></h3>${groupColChart(D.groups)}</section>` : ''}
     <div class="ex-two">
       <div><h3>ผลตรวจแยกตามฝ่าย <span class="small muted">(คะแนนต่ำสุดอยู่บน)</span></h3>${grows || '<div class="muted">–</div>'}</div>
       <div><h3>แผนภูมิความเสี่ยงของประเด็นที่พบ</h3>${exMatrix(D)}

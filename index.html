@@ -244,6 +244,26 @@ dialog.sheet::backdrop{background:rgba(10,15,20,.55)}
 .exdoc .ex-tb{font-size:11.5px}.exdoc .ex-tb td{padding:2px 4px}.exdoc .ex-tb .small{font-size:11px}
 .exdoc .ex-note{margin-top:6px;font-size:10.5px}.exdoc .ex-sign{margin-top:6px}
 .ex-foot{break-inside:avoid}
+.cc-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+.cc{display:flex;align-items:stretch;gap:10px;min-width:max-content;padding:4px 2px 0}
+.cc-y{display:flex;flex-direction:column;justify-content:space-between;height:170px;margin-top:18px;font-size:10.5px;color:var(--muted);text-align:right;padding-right:2px}
+.cc-y span{line-height:0}
+.cc-g{display:flex;flex-direction:column;align-items:center;min-width:92px;flex:0 0 auto}
+.cc-bars{display:flex;gap:6px;align-items:flex-end;border-bottom:1.5px solid var(--muted);padding:0 4px;
+  background:repeating-linear-gradient(to top,transparent 0,transparent calc(42.5px - 1px),var(--line) calc(42.5px - 1px),var(--line) 42.5px) 0 18px/100% 170px no-repeat}
+.cb{display:flex;flex-direction:column;align-items:center;width:38px}
+.cb-v{font-size:11px;font-weight:700;height:18px;line-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cb-bar{width:28px;height:170px;display:flex;flex-direction:column-reverse;background:var(--soft);border-radius:4px 4px 0 0;overflow:hidden;outline:1px solid var(--line)}
+.cb.me .cb-bar{outline:2px solid var(--ink)}
+.cb-bar i{display:flex;align-items:center;justify-content:center;width:100%;font-style:normal;font-size:10.5px;font-weight:700;color:#fff}
+.cb-bar i.p{background:#1E7A4C}.cb-bar i.o{background:#D08A16}.cb-bar i.x{background:#B5121B}.cb-bar i.n{background:#A9B3BD}
+.cb-l{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.cb.me .cb-l{color:var(--ink);font-weight:700}
+.cc-n{font-size:11.5px;font-weight:600;text-align:center;width:92px;line-height:1.3;margin-top:4px;word-break:break-word}
+.cmp-t td,.cmp-t th{padding:4px 6px;white-space:nowrap}.cmp-t td[rowspan]{white-space:normal;min-width:110px}.cmp-t tr.cmp-first td{border-top:1.5px solid var(--line)}
+.cmp-t .p{color:var(--pass)}.cmp-t .o{color:var(--obs)}.cmp-t .x{color:var(--fail)}
+.exdoc .cc-wrap{overflow:visible}.exdoc .cc{min-width:0;flex-wrap:wrap}
+.exdoc .cb-bar i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #printArea{display:none}
 .sh-x{flex:none;width:34px;height:34px;border-radius:50%;border:0;background:var(--soft);font-size:18px;line-height:1}
 .sh-b{overflow-y:auto;padding:4px 14px 16px;-webkit-overflow-scrolling:touch}
@@ -446,7 +466,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '26 ธ.ค. 69 · สรุปผู้บริหาร (ซ่อนฝ่ายที่ยังไม่ตรวจ)';
+const APP_VERSION = '26 ธ.ค. 69 · กราฟแท่งแนวตั้ง';
 /* ================================= */
 
 const RES = [
@@ -894,19 +914,45 @@ function stackBar(t, big){
 const SB_LEGEND = `<div class="sb-lg"><span><i class="p"></i>ผ่าน</span><span><i class="o"></i>ข้อสังเกต</span><span><i class="x"></i>ไม่ผ่าน</span><span><i class="n"></i>ไม่เกี่ยวข้อง</span><span><i class="u"></i>ยังไม่ตรวจ</span></div>`;
 const tCount = t => `ตรวจ ${t.done}/${t.total} · ผ่าน ${t.pass} · สังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${t.na ? ` · ไม่เกี่ยวข้อง ${t.na}` : ''}`;
 
+/* กราฟแท่งแนวตั้ง ซ้อนสี: ความสูงเต็มแท่ง = ข้อทั้งหมดของฝ่ายนั้น */
+function colBar(t, top, bottom, me){
+  const h = n => t.total ? (n / t.total * 100) + '%' : '0';
+  const seg = (n, c, l) => n ? `<i class="${c}" style="height:${h(n)}" title="${l} ${n}">${n / t.total > .09 ? n : ''}</i>` : '';
+  return `<div class="cb${me ? ' me' : ''}"><span class="cb-v">${top}</span>
+    <div class="cb-bar" role="img" aria-label="ผ่าน ${t.pass} ข้อสังเกต ${t.obs} ไม่ผ่าน ${t.fail} ไม่เกี่ยวข้อง ${t.na} จาก ${t.total}">${seg(t.pass, 'p', 'ผ่าน')}${seg(t.obs, 'o', 'ข้อสังเกต')}${seg(t.fail, 'x', 'ไม่ผ่าน')}${seg(t.na, 'n', 'ไม่เกี่ยวข้อง')}</div>
+    ${bottom ? `<span class="cb-l">${bottom}</span>` : ''}</div>`;
+}
+function wrapTh(t, max = 11){   // ตัดบรรทัดชื่อภาษาไทยตามคำ (ตัวสร้าง PDF ตัดคำไทยเองไม่ได้)
+  let words;
+  try { words = [...new Intl.Segmenter('th', {granularity: 'word'}).segment(t)].map(x => x.segment); } catch (e) { return esc(t); }
+  const lines = []; let cur = '';
+  words.forEach(w => { if (cur && (cur + w).length > max) { lines.push(cur); cur = w.trimStart(); } else cur += w; });
+  if (cur) lines.push(cur);
+  return lines.map(esc).join('<br>');
+}
+function colChart(clusters){   // clusters = [{name, bars:[html]}]
+  return `<div class="cc-wrap"><div class="cc">
+    <div class="cc-y"><span>100%</span><span>75%</span><span>50%</span><span>25%</span><span>0</span></div>
+    ${clusters.map(c => `<div class="cc-g"><div class="cc-bars">${c.bars.join('')}</div><div class="cc-n">${wrapTh(c.name)}</div></div>`).join('')}
+  </div></div>${SB_LEGEND}`;
+}
+function groupColChart(groups){   // หน้าสรุปผู้บริหาร: 1 แท่งต่อฝ่าย
+  return colChart(groups.map(x => ({name: x.g.name, bars: [colBar(x.t, x.sc === null ? '–' : x.sc + '%', `${x.t.done}/${x.t.total}`)]})));
+}
 /* กราฟเปรียบเทียบสาขา: entries = [{label, sub, res, me}] */
 function cmpChart(entries){
   const ready = entries.filter(e => e.res);
-  const row = (e, list) => { const t = tally(list, e.res), sc = score(t);
-    return `<div class="cmp-r${e.me ? ' me' : ''}"><span class="cmp-l">${esc(e.label)}</span>${stackBar(t)}<b class="cmp-v">${sc === null ? '–' : sc + '%'}</b>
-      <span class="cmp-c">ตรวจ ${t.done} · ผ่าน ${t.pass} · สังเกต ${t.obs} · ไม่ผ่าน <b class="x">${t.fail}</b></span></div>`; };
-  const blocks = [{name: 'รวมทุกฝ่าย', list: items(), all: true}].concat(S.data.groups.map(g => ({name: g.name, list: items().filter(i => i.group === g.code)})).filter(x => x.list.length));
+  const blocks = [{name: 'รวมทุกฝ่าย', list: items()}].concat(S.data.groups.map(g => ({name: g.name, list: items().filter(i => i.group === g.code)})).filter(x => x.list.length));
   const me = ready.find(e => e.me);
-  const checked = list => (me ? [me] : ready).some(e => tally(list, e.res).done);
-  const shown = blocks.filter(bk => checked(bk.list));
-  return `${SB_LEGEND}
-    <div class="small muted" style="margin:2px 0 6px">${entries.map(e => `${esc(e.label)}: ${e.sub}${e.res ? '' : ' <span class="muted">(กำลังโหลด…)</span>'}`).join(' · ')}</div>
-    ${shown.map(bk => `<div class="cmp-g${bk.all ? ' all' : ''}"><div class="cmp-h">${esc(bk.name)}</div>${ready.map(e => row(e, bk.list)).join('')}</div>`).join('')}`;
+  const shown = blocks.filter(bk => (me ? [me] : ready).some(e => tally(bk.list, e.res).done));
+  const clusters = shown.map(bk => ({name: bk.name, bars: ready.map(e => { const t = tally(bk.list, e.res), sc = score(t);
+    return colBar(t, sc === null ? '–' : sc + '%', esc(e.label), e.me); })}));
+  const tbl = `<div class="tbl" style="margin-top:8px"><table class="t sub cmp-t"><thead><tr><th>ฝ่าย</th><th>สาขา</th><th class="n">ตรวจ</th><th class="n">ผ่าน</th><th class="n">สังเกต</th><th class="n">ไม่ผ่าน</th><th class="n">คะแนน</th></tr></thead><tbody>
+    ${shown.map(bk => ready.map((e, k) => { const t = tally(bk.list, e.res), sc = score(t);
+      return `<tr${k === 0 ? ' class="cmp-first"' : ''}>${k === 0 ? `<td rowspan="${ready.length}"><b>${esc(bk.name)}</b></td>` : ''}<td${e.me ? ' style="font-weight:700"' : ''}>${esc(e.label)}</td><td class="n">${t.done}/${t.total}</td><td class="n p">${t.pass}</td><td class="n o">${t.obs}</td><td class="n x">${t.fail}</td><td class="n"><b>${sc === null ? '–' : sc + '%'}</b></td></tr>`; }).join('')).join('')}
+  </tbody></table></div>`;
+  return `<div class="small muted" style="margin:0 0 6px">${entries.map(e => `${esc(e.label)}: ${e.sub}${e.res || e.none ? '' : ' <span class="muted">(กำลังโหลด…)</span>'}`).join(' · ')}</div>
+    ${ready.length ? colChart(clusters) + tbl : ''}`;
 }
 function branchEntries(meRound){
   const L = latestRounds(), out = [];
@@ -976,7 +1022,6 @@ function execHtml(forPdf){
     const [, cls] = exBand(x.sc);
     return `<div class="ex-g">
       <div class="ex-gh"><b>${esc(x.g.name)}</b><span class="ex-gs ${cls}">${x.sc === null ? 'ยังไม่ตรวจ' : x.sc + '%'}</span></div>
-      ${stackBar(x.t, true)}
       <div class="small muted">${tCount(x.t)}</div>
       ${x.urgent.length ? `<div class="ex-urg"><span class="ex-t t0">เร่งด่วน ${x.urgent.length}</span><ul>${x.urgent.map(f => `<li>${esc(f.i.text)}</li>`).join('')}</ul></div>` : ''}
     </div>`; }).join('');
@@ -1013,6 +1058,7 @@ function execHtml(forPdf){
     <div class="ex-all">${stackBar(D.all, true)}${SB_LEGEND}</div>
     <h3>ประเด็นสำคัญ</h3>
     <ul class="ex-msg">${exMessages(D).map(x => `<li>${x}</li>`).join('')}</ul>
+    ${D.groups.length ? `<section class="ex-sec"><h3>กราฟผลตรวจแยกตามฝ่าย <span class="small muted">(ความสูงเต็มแท่ง = ข้อทั้งหมดของฝ่าย · ตัวเลขบนแท่ง = คะแนน)</span></h3>${groupColChart(D.groups)}</section>` : ''}
     <div class="ex-two">
       <div><h3>ผลตรวจแยกตามฝ่าย <span class="small muted">(คะแนนต่ำสุดอยู่บน)</span></h3>${grows || '<div class="muted">–</div>'}</div>
       <div><h3>แผนภูมิความเสี่ยงของประเด็นที่พบ</h3>${exMatrix(D)}
@@ -1552,7 +1598,7 @@ async function exportSheetPdf(btn, prebuilt, name, keepSheet){
       image: {type: 'jpeg', quality: 0.95},
       html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0},
       jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
-      pagebreak: {mode: ['css', 'legacy'], avoid: ['li', '.pbtn', '.scorebox', '.sec h4', 'tr', '.ex-g', '.cmp-g', '.ex-foot', '.ex-top']}
+      pagebreak: {mode: ['css', 'legacy'], avoid: ['li', '.pbtn', '.scorebox', '.sec h4', 'tr', '.ex-g', '.cc-wrap', '.ex-foot', '.ex-top']}
     }).from(doc).save();
     toast('บันทึกไฟล์ PDF แล้ว');
   } catch (e) {

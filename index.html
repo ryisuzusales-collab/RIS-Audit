@@ -190,14 +190,31 @@ dialog.sheet::backdrop{background:rgba(10,15,20,.55)}
 .ex-kpis b small{font-size:12px;color:var(--muted);font-weight:500}
 .ex .p{color:var(--pass)}.ex .o{color:var(--obs)}.ex .x{color:var(--fail)}
 .ex-msg{margin:0;padding-left:20px}.ex-msg li{margin:2px 0}
-.ex-two{display:grid;grid-template-columns:1.25fr 1fr;gap:14px}
-.ex-bar{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 58px;gap:6px;align-items:center;font-size:12.5px;padding:3px 0}
-.ex-bl{display:flex;gap:4px;align-items:center;min-width:0}.ex-bl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ex-u{font-style:normal;font-size:10.5px;background:var(--fail);color:#fff;border-radius:4px;padding:0 4px;white-space:nowrap}
-.ex-bt{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
-.ex-bt i{display:block;height:100%}
-.ex-bt i.p{background:var(--pass)}.ex-bt i.o{background:var(--obs)}.ex-bt i.x,.ex-bt i.xx{background:var(--fail)}
-.ex-bv{text-align:right;font-variant-numeric:tabular-nums}
+.ex-two{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+.sb{display:flex;height:12px;background:var(--line);border-radius:4px;overflow:hidden;min-width:60px}
+.sb.big{height:18px}
+.sb i{display:block;height:100%;font-style:normal;font-size:11px;font-weight:700;color:#fff;text-align:center;line-height:18px;overflow:hidden}
+.sb i.p,.sb-lg i.p{background:#1E7A4C}.sb i.o,.sb-lg i.o{background:#D08A16}.sb i.x,.sb-lg i.x{background:#B5121B}.sb i.n,.sb-lg i.n{background:#A9B3BD}
+.sb-lg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:4px}
+.sb-lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}.sb-lg i.u{background:var(--line)}
+.ex-all{margin-top:10px}
+.ex-g{padding:7px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.ex-gh{display:flex;justify-content:space-between;gap:8px;margin-bottom:3px;font-size:13px}
+.ex-gs{font-weight:700;font-variant-numeric:tabular-nums}.ex-gs.p{color:var(--pass)}.ex-gs.o{color:var(--obs)}.ex-gs.x,.ex-gs.xx{color:var(--fail)}.ex-gs.un{color:var(--muted);font-weight:500}
+.ex-urg{margin-top:4px;font-size:12.5px}
+.ex-urg ul{margin:3px 0 0;padding-left:18px}.ex-urg li{color:var(--fail);margin:1px 0}
+.ex-sec{break-inside:auto}
+.cmp-g{padding:6px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.cmp-g.all{background:var(--soft);border-radius:8px;padding:6px 8px;border:0;margin-bottom:4px}
+.cmp-h{font-weight:600;font-size:13px;margin-bottom:2px}
+.cmp-r{display:grid;grid-template-columns:78px minmax(0,1fr) 62px;gap:2px 8px;align-items:center;font-size:12.5px;padding:2px 0}
+.cmp-r.me .cmp-l{font-weight:700;color:var(--ink)}
+.cmp-l{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmp-v{text-align:right;font-variant-numeric:tabular-nums}
+.cmp-c{grid-column:2 / 4;font-size:11.5px;color:var(--muted)}
+.ex-tr td{background:var(--soft);font-size:12px;font-weight:600;padding:5px 6px !important}
+.ex-tb .rs{white-space:nowrap}
+.exdoc .ex-cmp{page-break-before:always;break-before:page}
 .ex-mx{border-collapse:separate;border-spacing:3px;width:100%;max-width:300px;font-size:12px}
 .ex-mx th{font-weight:500;color:var(--muted);padding:0 4px;text-align:center}
 .ex-mx tr th:first-child{text-align:right;width:58px}
@@ -219,11 +236,10 @@ dialog.sheet::backdrop{background:rgba(10,15,20,.55)}
 @media (max-width:560px){.ex-top,.ex-two{grid-template-columns:1fr}.ex-car{width:auto}.ex-tb td.ex-car{min-width:84px}}
 .exdoc{font-size:12.5px;line-height:1.45;padding:2px 4px}
 .exdoc .ex{margin-top:0}.exdoc .ex h3{font-size:13.5px;margin:9px 0 4px}
-.exdoc .ex-top,.exdoc .ex-two{grid-template-columns:1fr 2fr}.exdoc .ex-two{grid-template-columns:1.25fr 1fr}
+.exdoc .ex-top{grid-template-columns:1fr 2fr}.exdoc .ex-two{grid-template-columns:1.35fr 1fr}.exdoc .sb i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .exdoc{font-size:12px;line-height:1.4}
 .exdoc .ex-big{font-size:28px}.exdoc .ex-kpis{gap:4px}.exdoc .ex-kpis>div{padding:3px 7px;font-size:11.5px}.exdoc .ex-kpis b{font-size:16px}
 .exdoc .ex-score{padding:7px 10px}.exdoc .ex-msg li{margin:0}
-.exdoc .ex-bar{padding:1px 0;font-size:11.5px}
 .exdoc .ex-mx td{height:30px}.exdoc .ex-mx td b{font-size:14px}
 .exdoc .ex-tb{font-size:11.5px}.exdoc .ex-tb td{padding:2px 4px}.exdoc .ex-tb .small{font-size:11px}
 .exdoc .ex-note{margin-top:6px;font-size:10.5px}.exdoc .ex-sign{margin-top:6px}
@@ -430,7 +446,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '26 ธ.ค. 69 · สรุปผู้บริหาร';
+const APP_VERSION = '26 ธ.ค. 69 · สรุปผู้บริหาร + เปรียบเทียบสาขา';
 /* ================================= */
 
 const RES = [
@@ -512,9 +528,10 @@ const stageName = code => stageObj(code).name;
 const itemsOfStage = code => items().filter(i => i.stage === code);
 const defW = () => S.data?.scoring?.defaultWeight ?? 3;
 const weightOf = i => i.weight || i.score || defW();
-function tally(list){
+function tally(list, res){
+  res = res || S.results;
   const t = {total:list.length, done:0, pass:0, obs:0, fail:0, na:0, highFail:0, w:0, wGot:0};
-  list.forEach(i => { const r = S.results[i.id]?.result; if(!r) return; t.done++;
+  list.forEach(i => { const r = res[i.id]?.result; if(!r) return; t.done++;
     if (r === 'ไม่เกี่ยวข้อง'){ t.na++; return; }
     const w = weightOf(i); t.w += w;
     if (r === 'ผ่าน'){ t.pass++; t.wGot += w; }
@@ -691,7 +708,8 @@ function vOverview(){
       <td class="n">${pct(sc)}</td><td class="n" style="color:var(--fail)">${t.fail}</td><td class="n">${t.highFail ? `<span class="tag hi">${t.highFail}</span>` : '0'}</td></tr>`;
   }).join('');
   return `<p class="small muted">ใช้รอบตรวจล่าสุดของแต่ละสาขา คะแนนถ่วงน้ำหนักตามคะแนนความเสี่ยง <button class="linkbtn" data-howscore="1">คิดอย่างไร</button></p>
-  <div class="tbl"><table class="t"><thead><tr><th>สาขา</th><th>ตรวจล่าสุด</th><th>ความคืบหน้า</th><th>คะแนน</th><th>ไม่ผ่าน</th><th>เสี่ยงมาก</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <div class="tbl"><table class="t"><thead><tr><th>สาขา</th><th>ตรวจล่าสุด</th><th>ความคืบหน้า</th><th>คะแนน</th><th>ไม่ผ่าน</th><th>เสี่ยงมาก</th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${Object.keys(latest).length ? `<h3>เปรียบเทียบสาขา แยกตามฝ่าย</h3><div class="panel ex">${cmpChart(branchEntries(null))}</div>` : ''}`;
 }
 
 function vRound(){
@@ -833,7 +851,7 @@ function vReport(){
 }
 
 
-/* ---------- สรุปผู้บริหาร (Executive Summary) 1 หน้า ---------- */
+/* ---------- สรุปผู้บริหาร (Executive Summary) ---------- */
 const EX_BANDS = [[85, 'ควบคุมได้ดี', 'p'], [70, 'พอใช้ ควรปรับปรุงบางจุด', 'o'], [50, 'ต้องปรับปรุง', 'x'], [0, 'ต้องแก้ไขเร่งด่วน', 'xx']];
 const exBand = sc => sc === null ? ['ยังไม่มีผลตรวจ', 'un'] : EX_BANDS.find(b => +sc >= b[0]).slice(1);
 const EX_TIER = [['เร่งด่วน', 'แก้ทันที'], ['สูง', 'แก้ภายในรอบนี้'], ['ติดตาม', 'ปรับปรุงตามแผน']];
@@ -843,6 +861,60 @@ function exTier(i, r){   // 0 = เร่งด่วน, 1 = สูง, 2 = ต
   return big ? 1 : 2;
 }
 const exCut = (t, n) => { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+
+/* ผลตรวจของรอบอื่น (สาขาอื่น) สำหรับกราฟเปรียบเทียบ — เก็บไว้ 1 นาที */
+S.rc = S.rc || {};
+function latestRounds(){   // รอบล่าสุดของแต่ละสาขา
+  const L = {}; (S.data.rounds || []).forEach(r => { if (!L[r.branch] || r.date > L[r.branch].date) L[r.branch] = r; });
+  return L;
+}
+function roundRes(rid){
+  if (S.round && S.round.round_id === rid) return S.results;
+  const c = S.rc[rid];
+  if (c && c.res) { if (Date.now() - c.at > 60000 && !c.loading) fetchRes(rid); return c.res; }
+  if (!c || !c.loading) fetchRes(rid);
+  return null;
+}
+async function fetchRes(rid){
+  S.rc[rid] = Object.assign(S.rc[rid] || {}, {loading: true});
+  try {
+    const d = await api('round', {round: rid}); const res = {};
+    d.results.forEach(r => res[r.item_id] = r);
+    S.rc[rid] = {res, at: Date.now()};
+    if (S.view === 'exec' || (S.view === 'home' && S.tab === 'overview')) render();
+  } catch (e) { S.rc[rid] = {res: null, at: Date.now(), err: e.message}; }
+}
+
+/* แท่งซ้อนสี: ผ่าน / ข้อสังเกต / ไม่ผ่าน / ไม่เกี่ยวข้อง / ยังไม่ตรวจ (สีพื้น) */
+function stackBar(t, big){
+  const w = n => t.total ? (n / t.total * 100) + '%' : '0';
+  const seg = (n, c, l) => n ? `<i class="${c}" style="width:${w(n)}" title="${l} ${n}">${big && n / t.total > .07 ? n : ''}</i>` : '';
+  return `<div class="sb${big ? ' big' : ''}" role="img" aria-label="ผ่าน ${t.pass} ข้อสังเกต ${t.obs} ไม่ผ่าน ${t.fail} ไม่เกี่ยวข้อง ${t.na} ยังไม่ตรวจ ${t.total - t.done} จาก ${t.total}">${seg(t.pass, 'p', 'ผ่าน')}${seg(t.obs, 'o', 'ข้อสังเกต')}${seg(t.fail, 'x', 'ไม่ผ่าน')}${seg(t.na, 'n', 'ไม่เกี่ยวข้อง')}</div>`;
+}
+const SB_LEGEND = `<div class="sb-lg"><span><i class="p"></i>ผ่าน</span><span><i class="o"></i>ข้อสังเกต</span><span><i class="x"></i>ไม่ผ่าน</span><span><i class="n"></i>ไม่เกี่ยวข้อง</span><span><i class="u"></i>ยังไม่ตรวจ</span></div>`;
+const tCount = t => `ตรวจ ${t.done}/${t.total} · ผ่าน ${t.pass} · สังเกต ${t.obs} · ไม่ผ่าน ${t.fail}${t.na ? ` · ไม่เกี่ยวข้อง ${t.na}` : ''}`;
+
+/* กราฟเปรียบเทียบสาขา: entries = [{label, sub, res, me}] */
+function cmpChart(entries){
+  const ready = entries.filter(e => e.res);
+  const row = (e, list) => { const t = tally(list, e.res), sc = score(t);
+    return `<div class="cmp-r${e.me ? ' me' : ''}"><span class="cmp-l">${esc(e.label)}</span>${stackBar(t)}<b class="cmp-v">${sc === null ? '–' : sc + '%'}</b>
+      <span class="cmp-c">ตรวจ ${t.done} · ผ่าน ${t.pass} · สังเกต ${t.obs} · ไม่ผ่าน <b class="x">${t.fail}</b></span></div>`; };
+  const blocks = [{name: 'รวมทุกฝ่าย', list: items(), all: true}].concat(S.data.groups.map(g => ({name: g.name, list: items().filter(i => i.group === g.code)})).filter(x => x.list.length));
+  return `${SB_LEGEND}
+    <div class="small muted" style="margin:2px 0 6px">${entries.map(e => `${esc(e.label)}: ${e.sub}${e.res ? '' : ' <span class="muted">(กำลังโหลด…)</span>'}`).join(' · ')}</div>
+    ${blocks.map(bk => `<div class="cmp-g${bk.all ? ' all' : ''}"><div class="cmp-h">${esc(bk.name)}</div>${ready.map(e => row(e, bk.list)).join('')}</div>`).join('')}`;
+}
+function branchEntries(meRound){
+  const L = latestRounds(), out = [];
+  S.data.branches.forEach(b => {
+    const r = meRound && meRound.branch === b ? meRound : L[b];
+    if (!r) { out.push({label: b, sub: 'ยังไม่เคยตรวจ', res: null, none: true}); return; }
+    out.push({label: b, sub: `รอบ ${thDate(r.date)}`, res: roundRes(r.round_id), me: meRound && meRound.branch === b});
+  });
+  return out;
+}
+
 function exPrevRound(){
   const rd = S.round;
   return (S.data.rounds || []).filter(r => r.branch === rd.branch && r.date < rd.date && r.stats && r.stats.done)
@@ -854,17 +926,15 @@ function exData(){
     .map(i => ({i, r: S.results[i.id], tier: exTier(i, S.results[i.id].result)}))
     .sort((a, b) => a.tier - b.tier || (b.r.result === 'ไม่ผ่าน') - (a.r.result === 'ไม่ผ่าน') || weightOf(b.i) - weightOf(a.i));
   const groups = S.data.groups.map(g => { const t = tally(items().filter(i => i.group === g.code));
-    return {g, t, sc: score(t), urgent: finds.filter(f => f.i.group === g.code && f.tier === 0).length}; }).filter(x => x.t.total);
+    return {g, t, sc: score(t), urgent: finds.filter(f => f.i.group === g.code && f.tier === 0)}; }).filter(x => x.t.total);
   return {all, sc, finds, groups, prev: exPrevRound(), vt: vTally()};
 }
 function exMessages(D){
   const m = [], tiers = [0, 1, 2].map(k => D.finds.filter(f => f.tier === k));
   const rated = D.groups.filter(x => x.sc !== null).sort((a, b) => a.sc - b.sc);
   if (tiers[0].length) {
-    const byG = {}; tiers[0].forEach(f => byG[f.i.group] = (byG[f.i.group] || 0) + 1);
-    const top = Object.entries(byG).sort((a, b) => b[1] - a[1])[0];
-    const gName = S.data.groups.find(g => g.code === top[0])?.name || top[0];
-    m.push(`พบจุดที่ต้อง<b>แก้ไขเร่งด่วน ${tiers[0].length} เรื่อง</b> (ไม่ผ่านในจุดเสี่ยงมากหรือเกี่ยวกับกฎหมาย) มากที่สุดที่<b>${esc(gName)}</b> ${top[1]} เรื่อง`);
+    const top = [...D.groups].sort((a, b) => b.urgent.length - a.urgent.length)[0];
+    m.push(`พบจุดที่ต้อง<b>แก้ไขเร่งด่วน ${tiers[0].length} เรื่อง</b> (ไม่ผ่านในจุดเสี่ยงมากหรือเกี่ยวกับกฎหมาย) มากที่สุดที่<b>${esc(top.g.name)}</b> ${top.urgent.length} เรื่อง`);
   } else if (D.finds.length) m.push('ไม่พบจุดที่ต้องแก้ไขเร่งด่วน (ไม่มีจุดเสี่ยงมากหรือเรื่องกฎหมายที่ไม่ผ่าน)');
   else if (D.all.done) m.push('ไม่พบประเด็นที่ไม่ผ่านหรือข้อสังเกตในรอบนี้');
   if (rated.length > 1 && rated[0].sc < 85) m.push(`ฝ่ายที่คะแนนต่ำสุดคือ <b>${esc(rated[0].g.name)} ${rated[0].sc}%</b>${rated[1].sc < 70 ? ` รองลงมาคือ ${esc(rated[1].g.name)} ${rated[1].sc}%` : ''}`);
@@ -892,7 +962,6 @@ function exMatrix(D){   // แผนภูมิความเสี่ยง �
     <div class="ex-ax"><span>↑ ความรุนแรง</span><span>โอกาสเกิด →</span></div>
     ${unrated ? `<div class="small muted">ยังไม่ประเมินความเสี่ยง ${unrated} ประเด็น (ไม่อยู่ในแผนภูมิ)</div>` : ''}`;
 }
-const EX_TOP = 8;
 function execHtml(forPdf){
   const D = exData(), rd = S.round, [bandTxt, bandCls] = exBand(D.sc);
   const auditors = [...new Set(Object.values(S.results).map(r => r.auditor).filter(Boolean))];
@@ -900,16 +969,25 @@ function execHtml(forPdf){
   const delta = prevSc !== null && D.sc !== null ? +D.sc - +prevSc : null;
   const tiers = [0, 1, 2].map(k => D.finds.filter(f => f.tier === k).length);
   const open = S.cars.filter(carOpen).length, late = S.cars.filter(carOverdue).length;
-  const bars = [...D.groups].sort((a, b) => (a.sc === null) - (b.sc === null) || (+a.sc) - (+b.sc)).map(x => {
+  const grows = [...D.groups].sort((a, b) => (a.sc === null) - (b.sc === null) || (+a.sc) - (+b.sc)).map(x => {
     const [, cls] = exBand(x.sc);
-    return `<div class="ex-bar"><div class="ex-bl"><span>${esc(x.g.name)}</span>${x.urgent ? `<i class="ex-u">เร่งด่วน ${x.urgent}</i>` : ''}</div>
-      <div class="ex-bt"><i class="${cls}" style="width:${x.sc === null ? 0 : Math.max(2, +x.sc)}%"></i></div>
-      <b class="ex-bv">${x.sc === null ? '<span class="muted">ยังไม่ตรวจ</span>' : x.sc + '%'}</b></div>`; }).join('');
-  const top = D.finds.slice(0, EX_TOP).map((f, k) => { const c = carOfItem(f.i.id);
-    return `<tr><td class="n">${k + 1}</td>
-      <td><span class="ex-t t${f.tier}">${EX_TIER[f.tier][0]}</span></td>
-      <td><b>${esc(exCut(f.i.text, 70))}</b><div class="small muted">${esc(stageName(f.i.stage))}${f.i.legal ? ' · กฎหมาย' : ''} · ${esc(f.r.result)}${f.r.note ? ' — ' + esc(exCut(f.r.note, 80)) : ''}</div></td>
-      <td class="ex-car">${c ? `${esc(carShortNo(c))} · <span class="${carOverdue(c) ? 'x' : 'muted'}">${esc(carStatusText(c))}</span>${c.owner || c.due ? `<div class="small muted">${c.owner ? esc(exCut(c.owner, 22)) : ''}${c.owner && c.due ? ' · ' : ''}${c.due ? 'กำหนด ' + thDate(c.due) : ''}</div>` : ''}` : '<span class="muted">–</span>'}</td></tr>`; }).join('');
+    return `<div class="ex-g">
+      <div class="ex-gh"><b>${esc(x.g.name)}</b><span class="ex-gs ${cls}">${x.sc === null ? 'ยังไม่ตรวจ' : x.sc + '%'}</span></div>
+      ${stackBar(x.t, true)}
+      <div class="small muted">${tCount(x.t)}</div>
+      ${x.urgent.length ? `<div class="ex-urg"><span class="ex-t t0">เร่งด่วน ${x.urgent.length}</span><ul>${x.urgent.map(f => `<li>${esc(f.i.text)}</li>`).join('')}</ul></div>` : ''}
+    </div>`; }).join('');
+  const others = branchEntries(rd);
+  const showCmp = others.length > 1;
+  let lastTier = -1;
+  const rows = D.finds.map((f, k) => { const c = carOfItem(f.i.id);
+    const head = f.tier !== lastTier ? `<tr class="ex-tr"><td colspan="4"><span class="ex-t t${f.tier}">${EX_TIER[f.tier][0]}</span> ${EX_TIER[f.tier][1]} · ${tiers[f.tier]} ประเด็น</td></tr>` : '';
+    lastTier = f.tier;
+    return head + `<tr><td class="n">${k + 1}</td>
+      <td><b>${esc(f.i.text)}</b><div class="small muted">${esc(groupNameOf(f.i))} › ${esc(stageName(f.i.stage))}${f.i.legal ? ' · กฎหมาย' : ''}${f.i.level ? ' · เสี่ยง' + esc(f.i.level) : ''}</div>
+        <div class="small">${f.r.note ? esc(f.r.note) : '<span class="need">ยังไม่ได้บันทึกสิ่งที่พบ</span>'}</div></td>
+      <td><span class="rs ${RC[f.r.result]}">${esc(f.r.result)}</span></td>
+      <td class="ex-car">${c ? `${esc(carShortNo(c))} · <span class="${carOverdue(c) ? 'x' : 'muted'}">${esc(carStatusText(c))}</span>${c.owner || c.due ? `<div class="small muted">${c.owner ? esc(exCut(c.owner, 26)) : ''}${c.owner && c.due ? ' · ' : ''}${c.due ? 'กำหนด ' + thDate(c.due) : ''}</div>` : ''}` : '<span class="muted">–</span>'}</td></tr>`; }).join('');
   const good = D.groups.filter(x => x.t.done && !x.t.fail && !x.t.obs).map(x => esc(x.g.name));
   return `<div class="ex">
     <div class="ex-head"><div><div class="ex-k">INTERNAL AUDIT EXECUTIVE SUMMARY</div>
@@ -929,22 +1007,24 @@ function execHtml(forPdf){
         <div><b>${open}${late ? `<small class="x"> เกิน ${late}</small>` : ''}</b>CAR เปิดอยู่</div>
       </div>
     </div>
+    <div class="ex-all">${stackBar(D.all, true)}${SB_LEGEND}</div>
     <h3>ประเด็นสำคัญ</h3>
     <ul class="ex-msg">${exMessages(D).map(x => `<li>${x}</li>`).join('')}</ul>
     <div class="ex-two">
-      <div><h3>คะแนนแยกตามฝ่าย <span class="small muted">(ต่ำสุดอยู่บน)</span></h3>${bars || '<div class="muted">–</div>'}</div>
-      <div><h3>แผนภูมิความเสี่ยงของประเด็นที่พบ</h3>${exMatrix(D)}</div>
+      <div><h3>ผลตรวจแยกตามฝ่าย <span class="small muted">(คะแนนต่ำสุดอยู่บน)</span></h3>${grows || '<div class="muted">–</div>'}</div>
+      <div><h3>แผนภูมิความเสี่ยงของประเด็นที่พบ</h3>${exMatrix(D)}
+        ${good.length ? `<p class="small" style="margin:10px 0 0"><b class="p">✓ ฝ่ายที่ไม่พบประเด็น:</b> ${good.join(', ')}</p>` : ''}</div>
     </div>
-    <h3>สิ่งที่ควรแก้ไขก่อน ${D.finds.length ? `<span class="small muted">(${Math.min(EX_TOP, D.finds.length)} จาก ${D.finds.length} ประเด็น · เร่งด่วน ${tiers[0]} · สูง ${tiers[1]} · ติดตาม ${tiers[2]})</span>` : ''}</h3>
-    ${top ? `<table class="ex-tb"><thead><tr><th class="n">#</th><th>ลำดับ</th><th>เรื่อง / สิ่งที่พบ</th><th>ใบ CAR</th></tr></thead><tbody>${top}</tbody></table>
-      ${D.finds.length > EX_TOP ? `<div class="small muted">และอีก ${D.finds.length - EX_TOP} ประเด็น ดูในรายงานฉบับเต็ม</div>` : ''}` : '<div class="muted">ไม่มีประเด็นที่ต้องแก้ไข</div>'}
-    ${good.length ? `<p class="small" style="margin:8px 0 0"><b class="p">✓ ฝ่ายที่ไม่พบประเด็น:</b> ${good.join(', ')}</p>` : ''}
-    <div class="ex-foot"><p class="ex-note">ลำดับความสำคัญ: <b>เร่งด่วน</b> = ไม่ผ่านในจุดเสี่ยงมากหรือเรื่องกฎหมาย · <b>สูง</b> = ไม่ผ่านจุดอื่น หรือข้อสังเกตในจุดเสี่ยงมาก/กฎหมาย · <b>ติดตาม</b> = ข้อสังเกตอื่น ๆ
+    ${showCmp ? `<section class="ex-sec ex-cmp"><h3>เปรียบเทียบกับสาขาอื่น <span class="small muted">(รอบล่าสุดของแต่ละสาขา)</span></h3>${cmpChart(others)}</section>` : ''}
+    <section class="ex-sec"><h3>สิ่งที่ต้องแก้ไขทั้งหมด ${D.finds.length} ประเด็น <span class="small muted">(เร่งด่วน ${tiers[0]} · สูง ${tiers[1]} · ติดตาม ${tiers[2]})</span></h3>
+    ${rows ? `<table class="ex-tb"><thead><tr><th class="n">#</th><th>เรื่อง / สิ่งที่พบ</th><th>ผล</th><th>ใบ CAR</th></tr></thead><tbody>${rows}</tbody></table>` : '<div class="muted">ไม่มีประเด็นที่ต้องแก้ไข</div>'}</section>
+    <div class="ex-foot"><p class="ex-note">ลำดับความสำคัญ: <b>เร่งด่วน</b> = ไม่ผ่านในจุดเสี่ยงมากหรือเรื่องกฎหมาย · <b>สูง</b> = ไม่ผ่านจุดอื่น หรือข้อสังเกตในจุดเสี่ยงมาก/กฎหมาย · <b>ติดตาม</b> = ข้อสังเกตอื่น ๆ (ในกลุ่มเดียวกันเรียงตามคะแนนความเสี่ยง)
       · คะแนน: ผ่านได้เต็ม ข้อสังเกตได้ครึ่ง ไม่ผ่านได้ 0 ไม่นับข้อที่ไม่เกี่ยวข้อง · ระดับ: ≥85 ควบคุมได้ดี · 70–84.99 พอใช้ · 50–69.99 ต้องปรับปรุง · ต่ำกว่า 50 ต้องแก้ไขเร่งด่วน</p>
     <table class="ex-sign"><tr><td>ผู้ตรวจ<br><br>..................................<br>วันที่ ......../......../........</td>
       <td>ผู้บริหารรับทราบ<br><br>..................................<br>วันที่ ......../......../........</td></tr></table></div>
   </div>`;
 }
+const groupNameOf = i => S.data.groups.find(g => g.code === i.group)?.name || '';
 function vExec(){
   return `<div class="row noprint" style="margin-top:12px"><button class="btn sm primary" data-execpdf="1">PDF</button>
     <button class="btn sm" data-rgroup="ALL">รายงานฉบับเต็ม</button></div>${execHtml(false)}`;
@@ -1469,7 +1549,7 @@ async function exportSheetPdf(btn, prebuilt, name, keepSheet){
       image: {type: 'jpeg', quality: 0.95},
       html2canvas: {scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollX: 0, scrollY: 0},
       jsPDF: {unit: 'mm', format: 'a4', orientation: 'portrait'},
-      pagebreak: {mode: ['css', 'legacy'], avoid: ['li', '.pbtn', '.scorebox', '.sec h4']}
+      pagebreak: {mode: ['css', 'legacy'], avoid: ['li', '.pbtn', '.scorebox', '.sec h4', 'tr', '.ex-g', '.cmp-g', '.ex-foot', '.ex-top']}
     }).from(doc).save();
     toast('บันทึกไฟล์ PDF แล้ว');
   } catch (e) {

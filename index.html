@@ -446,7 +446,7 @@ tr.vx .pl{background:var(--soft)}
 /* ============ ตั้งค่า ============ */
 const API_URL = 'https://script.google.com/macros/s/AKfycbztihj-mqNwIkgozjII4XXeOQ-TOKFiu2y2eT2xXmU3AnrRBTK5ErlfIPcYSx1_7tsGug/exec';   // URL Web App ของ Apps Script (ลงท้าย /exec)
 const POLL_MS = 30000;
-const APP_VERSION = '26 ธ.ค. 69 · สรุปผู้บริหาร + เปรียบเทียบสาขา';
+const APP_VERSION = '26 ธ.ค. 69 · สรุปผู้บริหาร (ซ่อนฝ่ายที่ยังไม่ตรวจ)';
 /* ================================= */
 
 const RES = [
@@ -901,9 +901,12 @@ function cmpChart(entries){
     return `<div class="cmp-r${e.me ? ' me' : ''}"><span class="cmp-l">${esc(e.label)}</span>${stackBar(t)}<b class="cmp-v">${sc === null ? '–' : sc + '%'}</b>
       <span class="cmp-c">ตรวจ ${t.done} · ผ่าน ${t.pass} · สังเกต ${t.obs} · ไม่ผ่าน <b class="x">${t.fail}</b></span></div>`; };
   const blocks = [{name: 'รวมทุกฝ่าย', list: items(), all: true}].concat(S.data.groups.map(g => ({name: g.name, list: items().filter(i => i.group === g.code)})).filter(x => x.list.length));
+  const me = ready.find(e => e.me);
+  const checked = list => (me ? [me] : ready).some(e => tally(list, e.res).done);
+  const shown = blocks.filter(bk => checked(bk.list));
   return `${SB_LEGEND}
     <div class="small muted" style="margin:2px 0 6px">${entries.map(e => `${esc(e.label)}: ${e.sub}${e.res ? '' : ' <span class="muted">(กำลังโหลด…)</span>'}`).join(' · ')}</div>
-    ${blocks.map(bk => `<div class="cmp-g${bk.all ? ' all' : ''}"><div class="cmp-h">${esc(bk.name)}</div>${ready.map(e => row(e, bk.list)).join('')}</div>`).join('')}`;
+    ${shown.map(bk => `<div class="cmp-g${bk.all ? ' all' : ''}"><div class="cmp-h">${esc(bk.name)}</div>${ready.map(e => row(e, bk.list)).join('')}</div>`).join('')}`;
 }
 function branchEntries(meRound){
   const L = latestRounds(), out = [];
@@ -926,7 +929,7 @@ function exData(){
     .map(i => ({i, r: S.results[i.id], tier: exTier(i, S.results[i.id].result)}))
     .sort((a, b) => a.tier - b.tier || (b.r.result === 'ไม่ผ่าน') - (a.r.result === 'ไม่ผ่าน') || weightOf(b.i) - weightOf(a.i));
   const groups = S.data.groups.map(g => { const t = tally(items().filter(i => i.group === g.code));
-    return {g, t, sc: score(t), urgent: finds.filter(f => f.i.group === g.code && f.tier === 0)}; }).filter(x => x.t.total);
+    return {g, t, sc: score(t), urgent: finds.filter(f => f.i.group === g.code && f.tier === 0)}; }).filter(x => x.t.done);   // ซ่อนฝ่ายที่ยังไม่ได้ตรวจ
   return {all, sc, finds, groups, prev: exPrevRound(), vt: vTally()};
 }
 function exMessages(D){
